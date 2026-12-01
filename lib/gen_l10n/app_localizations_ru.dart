@@ -336,4 +336,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get currentWallet => 'Текущий';
+
+  @override
+  String get reviewTrades => 'Проверить сделки';
+
+  @override
+  String get reviewTradeChanges =>
+      'При применении плана обновятся остатки и количество активов в Cash Balancer.';
+
+  @override
+  String get tradesApplied => 'Сделки применены';
+
+  @override
+  String get allocationComparison => 'Сравнение распределения';
+
+  @override
+  String tradeEstimatesForDeposit(String amount) {
+    return 'Оценка сделок рассчитана исходя из пополнения на $amount.';
+  }
 }

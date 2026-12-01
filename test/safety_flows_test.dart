@@ -126,7 +126,7 @@ void main() {
       );
       expect((await db.getItemFromId(savings))!.quantity, 1);
       final rows = await db.select(db.items).get();
-      await db.applyTrades(rows, {
+      final undo = await db.applyTrades(rows, {
         id: 200,
         tiny: 40,
         savings: 300,
@@ -148,6 +148,14 @@ void main() {
         db.applyTrades(rows.reversed, {id: 10, tiny: 10}),
         throwsStateError,
       );
+      await undo();
+      expect(await db.select(db.items).get(), rows);
+
+      final undoAgain = await db.applyTrades(rows, {id: 20, savings: 30});
+      await db.updatePrice(savings, 1400);
+      final changed = await db.select(db.items).get();
+      await expectLater(undoAgain(), throwsStateError);
+      expect(await db.select(db.items).get(), changed);
     },
   );
 

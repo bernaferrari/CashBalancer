@@ -110,5 +110,10 @@
   "useAmount": "Usar",
   "noTarget": "Nenhum",
   "balanceOnlySubtitle": "Para dinheiro ou poupança. Informe apenas o saldo.",
-  "currentWallet": "Atual"
+  "currentWallet": "Atual",
+  "reviewTrades": "Revisar operações",
+  "reviewTradeChanges": "Aplicar o plano atualiza os saldos e as quantidades no Cash Balancer.",
+  "tradesApplied": "Operações aplicadas",
+  "allocationComparison": "Comparação da alocação",
+  "tradeEstimatesForDeposit": "Os valores estimados consideram um aporte de {amount}."
 }

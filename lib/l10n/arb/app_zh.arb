@@ -101,5 +101,10 @@
   "useAmount": "使用",
   "noTarget": "无",
   "balanceOnlySubtitle": "适用于储蓄或现金：只记余额，不计数量。",
-  "currentWallet": "当前"
+  "currentWallet": "当前",
+  "reviewTrades": "核对交易",
+  "reviewTradeChanges": "应用此计划将更新 Cash Balancer 中的余额和数量。",
+  "tradesApplied": "交易已应用",
+  "allocationComparison": "配置对比",
+  "tradeEstimatesForDeposit": "交易估算以新增资金 {amount} 为基准。"
 }

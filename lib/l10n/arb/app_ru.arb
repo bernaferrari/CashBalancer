@@ -101,5 +101,10 @@
   "useAmount": "Применить",
   "noTarget": "Нет",
   "balanceOnlySubtitle": "Для сбережений и наличных: только остаток, без количества.",
-  "currentWallet": "Текущий"
+  "currentWallet": "Текущий",
+  "reviewTrades": "Проверить сделки",
+  "reviewTradeChanges": "При применении плана обновятся остатки и количество активов в Cash Balancer.",
+  "tradesApplied": "Сделки применены",
+  "allocationComparison": "Сравнение распределения",
+  "tradeEstimatesForDeposit": "Оценка сделок рассчитана исходя из пополнения на {amount}."
 }

@@ -327,4 +327,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get currentWallet => '현재';
+
+  @override
+  String get reviewTrades => '거래 검토';
+
+  @override
+  String get reviewTradeChanges => '계획을 적용하면 Cash Balancer의 잔액과 수량이 업데이트됩니다.';
+
+  @override
+  String get tradesApplied => '거래 적용 완료';
+
+  @override
+  String get allocationComparison => '자산 배분 비교';
+
+  @override
+  String tradeEstimatesForDeposit(String amount) {
+    return '예상 거래 금액은 추가 자금 $amount을 기준으로 계산됩니다.';
+  }
 }

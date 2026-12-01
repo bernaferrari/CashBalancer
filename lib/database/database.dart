@@ -9,7 +9,6 @@ import 'package:rxdart/rxdart.dart';
 import '../util/shade_by_quantile.dart';
 import 'data.dart';
 import 'backup.dart';
-import '../page_rebalance/rebalance_plan.dart';
 
 export 'database/shared.dart';
 
@@ -320,35 +319,73 @@ class Database(super.e) extends _$Database {
     );
   }
 
-  Future<void> applyTrades(Iterable<Item> holdings, Map<int, double> deltas) =>
-      transaction(() async {
-        for (final item in holdings) {
-          final delta = deltas[item.id] ?? 0;
-          if (delta.abs() < 0.005) continue;
-          final amountOnly = item.isBalance;
-          final price = amountOnly
-              ? (item.totalValue + delta).clamp(0.0, double.infinity)
-              : item.price;
-          final quantity = amountOnly
-              ? 1.0
-              : quantityAfterTrade(item.price, item.totalValue, delta);
-          final current = await getItemFromId(item.id);
-          if (!price.isFinite ||
-              quantity == null ||
-              !quantity.isFinite ||
-              current == null ||
-              current.price != item.price ||
-              current.quantity != item.quantity ||
-              current.isBalance != item.isBalance ||
-              current.walletId != item.walletId ||
-              current.targetPercent != item.targetPercent) {
-            throw StateError('Holdings changed or trade has no valid price');
-          }
-          await (update(items)..where((t) => t.id.equals(item.id))).write(
-            ItemsCompanion(quantity: Value(quantity), price: Value(price)),
-          );
-        }
-      });
+  Future<Future<void> Function()> applyTrades(
+    Iterable<Item> holdings,
+    Map<int, double> deltas, {
+    Iterable<Wallet>? expectedWallets,
+  }) => transaction(() async {
+    final before = {for (final item in holdings) item.id: item};
+    final changes = <Item>[];
+    for (final entry in deltas.entries) {
+      if (entry.value == 0) continue;
+      final next = before[entry.key]?.afterTrade(entry.value);
+      if (next == null) {
+        throw StateError('Trade has no valid resulting holding');
+      }
+      changes.add(next);
+    }
+    if (changes.isNotEmpty && expectedWallets != null) {
+      final userId = changes.first.userId;
+      final currentItems = await (select(
+        items,
+      )..where((row) => row.userId.equals(userId))).get();
+      final currentWallets = await (select(
+        wallets,
+      )..where((row) => row.userId.equals(userId))).get();
+      final walletSnapshot = {
+        for (final wallet in expectedWallets) wallet.id: wallet,
+      };
+      if (before.length != currentItems.length ||
+          walletSnapshot.length != currentWallets.length ||
+          currentItems.any((item) => !_sameHolding(item, before[item.id])) ||
+          currentWallets.any((wallet) {
+            final expected = walletSnapshot[wallet.id];
+            return expected?.backupId != wallet.backupId ||
+                expected?.targetPercent != wallet.targetPercent;
+          })) {
+        throw StateError('Portfolio changed while reviewing trades');
+      }
+    }
+    for (final change in changes) {
+      await _replaceTradeValues(before[change.id]!, change);
+    }
+    return () => transaction(() async {
+      for (final change in changes) {
+        await _replaceTradeValues(change, before[change.id]!);
+      }
+    });
+  });
+
+  bool _sameHolding(Item? current, Item? expected) =>
+      current != null &&
+      expected != null &&
+      current.id == expected.id &&
+      current.backupId == expected.backupId &&
+      current.userId == expected.userId &&
+      current.walletId == expected.walletId &&
+      current.isBalance == expected.isBalance &&
+      current.targetPercent == expected.targetPercent &&
+      current.price == expected.price &&
+      current.quantity == expected.quantity;
+
+  Future<void> _replaceTradeValues(Item expected, Item next) async {
+    if (!_sameHolding(await getItemFromId(expected.id), expected)) {
+      throw StateError('Holding changed since the trade was calculated');
+    }
+    await (update(items)..where((row) => row.id.equals(expected.id))).write(
+      ItemsCompanion(quantity: Value(next.quantity), price: Value(next.price)),
+    );
+  }
 
   Future<void> updatePrice(int id, double price) async {
     final changed = await (update(items)..where((t) => t.id.equals(id))).write(

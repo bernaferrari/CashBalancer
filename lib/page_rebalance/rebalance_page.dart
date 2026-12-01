@@ -6,9 +6,11 @@ import 'package:rx_shared_preferences/rx_shared_preferences.dart';
 import '../app/theme.dart';
 import '../blocs/data_bloc.dart';
 import '../database/data.dart';
+import '../database/database.dart' show Item;
 import '../l10n/l10n.dart';
 import '../util/numbers.dart';
 import '../util/wallet_colors.dart';
+import '../widgets/delete_actions.dart';
 import '../widgets/dialog_screen_base.dart';
 import '../widgets/ledger.dart';
 import '../widgets/expressive.dart';
@@ -54,149 +56,51 @@ class _RebalancePageState extends State<RebalancePage> {
         final deposit = parsedDeposit != null && explicitDeposit
             ? parsedDeposit
             : 0.0;
-        final targetedItems = state.allItems
-            .where((i) => i.targetPercent >= 0)
-            .toList();
-        final targetedWallets = state.walletsMap.values
-            .where((w) => w.targetPercent >= 0)
-            .toList();
-        final itemHoldings = [
-          for (final item in targetedItems)
-            (id: item.id, value: item.totalValue, target: item.targetPercent),
-        ];
-        final walletHoldings = [
-          for (final wallet in targetedWallets)
-            (
-              id: wallet.id,
-              value: wallet.totalValue,
-              target: wallet.targetPercent,
-            ),
-        ];
-        final relative =
-            state.settings.relativeTarget && targetedItems.isNotEmpty;
-        final groups = {
-          for (final wallet in state.walletsMap.values)
-            wallet.id: (
-              value: wallet.totalValue,
-              weight: wallet.targetPercent,
-              holdings: [
-                for (final item in targetedItems)
-                  if (item.walletId == wallet.id)
-                    (
-                      id: item.id,
-                      value: item.totalValue,
-                      target: item.targetPercent,
-                    ),
-              ],
-            ),
-        };
-        final holdings = targetedItems.isEmpty ? walletHoldings : itemHoldings;
+        final byItem = state.hasAssetTargets;
+        final relative = state.settings.relativeTarget && byItem;
+        final targetedItems = state.allItems.where(
+          (item) => item.targetPercent >= 0,
+        );
+        final targetedWallets = state.walletsMap.values.where(
+          (wallet) => wallet.targetPercent >= 0,
+        );
+        final hasTargets = byItem || targetedWallets.isNotEmpty;
+        final holdings = byItem ? state.assetHoldings : state.walletHoldings;
         final autoFillCash = relative
             ? null
             : minimumBuyOnlyCash(holdings, state.totalValue);
-        final activeDeltas = relative
-            ? allocateRelative(groups, cash: deposit, buyOnly: buyOnly)
-            : allocate(
-                holdings,
-                total: state.totalValue,
-                cash: deposit,
-                buyOnly: buyOnly,
-              );
-        final actionableDeltas = {
-          for (final entry in activeDeltas.entries)
-            if (entry.value.abs() >= 0.005) entry.key: entry.value,
+        final plan = state.rebalance(deposit);
+        final activeDeltas = plan.deltas;
+        final changes = {
+          for (final item in targetedItems)
+            if ((activeDeltas[item.id] ?? 0) != 0)
+              item: item.afterTrade(activeDeltas[item.id]!),
         };
-        final unallocated =
-            deposit - actionableDeltas.values.fold(0.0, (a, b) => a + b);
-        final trades = targetedItems
-            .where((item) => actionableDeltas.containsKey(item.id))
-            .toList();
-        final invalidTrade = trades.any(
-          (item) =>
-              !item.isBalance &&
-              !(quantityAfterTrade(
-                    item.price,
-                    item.totalValue,
-                    activeDeltas[item.id]!,
-                  )?.isFinite ??
-                  false),
-        );
+        final invalidTrade = changes.containsValue(null);
         final walletTargetsIncomplete =
-            (relative || targetedItems.isEmpty) &&
-            targetsIncomplete(walletHoldings.map((wallet) => wallet.target));
+            (relative || !byItem) &&
+            targetsIncomplete(
+              targetedWallets.map((wallet) => wallet.targetPercent),
+            );
         final assetTargetsIncomplete =
             !relative &&
-            targetedItems.isNotEmpty &&
-            targetsIncomplete(itemHoldings.map((item) => item.target));
-        final walletsWithIncompleteAssetTargets = [
-          if (relative)
-            for (final entry in groups.entries)
-              if (targetsIncomplete(
-                entry.value.holdings.map((item) => item.target),
-              ))
-                state.walletsMap[entry.key]!.name,
-        ];
-
-        List<Segment> percentages(List<Segment> raw) {
-          final sum = raw.fold<double>(
-            0,
-            (a, s) => a + s.value.clamp(0, 1e300),
-          );
-          return [
-            for (final s in raw)
-              (
-                id: s.id,
-                color: s.color,
-                value: sum <= 0 ? 0 : s.value.clamp(0, 1e300) / sum * 100,
-              ),
-          ];
-        }
-
-        final byItem = targetedItems.isNotEmpty;
-        final nowSegments = percentages([
-          if (byItem)
-            for (final item in state.allItems)
-              (
-                id: item.id,
-                color: item.colorIn(context),
-                value: item.totalValue,
-              )
-          else
-            for (final wallet in state.walletsMap.values)
-              (
-                id: wallet.id,
-                color: walletSeed(wallet.colorName),
-                value: wallet.totalValue,
-              ),
-        ]);
-        final afterSegments = percentages([
-          if (byItem)
-            for (final item in state.allItems)
-              (
-                id: item.id,
-                color: item.colorIn(context),
-                value: item.totalValue + (actionableDeltas[item.id] ?? 0),
-              )
-          else
-            for (final wallet in state.walletsMap.values)
-              (
-                id: wallet.id,
-                color: walletSeed(wallet.colorName),
-                value: wallet.totalValue + (actionableDeltas[wallet.id] ?? 0),
-              ),
-        ]);
+            byItem &&
+            targetsIncomplete(targetedItems.map((item) => item.targetPercent));
 
         final notices = [
+          if (!explicitDeposit || !plan.isFinite) context.l10n.invalidValue,
           if (walletTargetsIncomplete)
             '${context.l10n.walletsLabel}: ${context.l10n.targetTotalWarning}',
           if (assetTargetsIncomplete)
             '${context.l10n.allItems}: ${context.l10n.targetTotalWarning}',
-          for (final name in walletsWithIncompleteAssetTargets)
-            '$name • ${context.l10n.allItems}: ${context.l10n.targetTotalWarning}',
-          if (unallocated >= 0.005 && holdings.isNotEmpty)
-            '${context.l10n.unallocatedCash}: ${money(context, currency, unallocated)}',
-          if (unallocated <= -0.005)
-            '${context.l10n.additionalCash}: ${money(context, currency, -unallocated)}',
+          if (relative)
+            for (final wallet in state.walletsMap.values)
+              if (targetsIncomplete(
+                (state.walletsItems[wallet.id] ?? const <ItemData>[]).map(
+                  (item) => item.targetPercent,
+                ),
+              ))
+                '${wallet.name}: ${context.l10n.targetTotalWarning}',
           if (invalidTrade) context.l10n.tradeRequiresPrice,
         ];
 
@@ -229,13 +133,7 @@ class _RebalancePageState extends State<RebalancePage> {
                 }(),
                 delta: activeDeltas[item.id] ?? 0,
                 quantity: item.quantity,
-                units: item.isBalance
-                    ? null
-                    : quantityAfterTrade(
-                        item.price,
-                        0,
-                        (activeDeltas[item.id] ?? 0).abs(),
-                      ),
+                nextQuantity: item.isBalance ? null : changes[item]?.quantity,
                 targetPercent: item.targetPercent,
                 currency: currency,
                 onTap: () =>
@@ -247,46 +145,50 @@ class _RebalancePageState extends State<RebalancePage> {
         return DialogScreenBase(
           appBarTitle: context.l10n.rebalanceCalculator,
           bottom: [
-            if (trades.isNotEmpty)
-              ElevatedButton.icon(
-                icon: const Icon(Icons.check_rounded),
-                label: Text(context.l10n.applyInvestment),
+            if (changes.isNotEmpty)
+              FilledButton(
                 onPressed:
                     _applying ||
                         !explicitDeposit ||
+                        !plan.isFinite ||
                         invalidTrade ||
-                        unallocated < -0.000001
+                        plan.unallocated < 0
                     ? null
-                    : () => _applyItemDeltas(state, actionableDeltas),
+                    : () => _reviewAndApply(state, plan, changes),
+                child: Text(context.l10n.reviewTrades),
               ),
           ],
           children: [
+            if (hasTargets) ...[
+              _PlanTotals(plan: plan, currency: currency),
+              const SizedBox(height: 12),
+            ],
             LedgerCard(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 4,
                 children: [
-                  Text(
-                    context.l10n.amountToInvest,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Row(
+                    spacing: 12,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.l10n.amountToInvest,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      Expanded(
+                        child: TonalNumberField(
+                          controller: _amountController,
+                          label: context.l10n.amountToInvest,
+                          onChanged: () => setState(() {}),
+                          prefix: currency,
+                          size: 18,
+                        ),
+                      ),
+                    ],
                   ),
-                  if (targetedItems.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      context.l10n.enterAmountToApply,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: l.muted),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  TonalNumberField(
-                    controller: _amountController,
-                    label: context.l10n.amountToInvest,
-                    onChanged: () => setState(() {}),
-                    prefix: currency,
-                    size: 28,
-                  ),
-                  const SizedBox(height: 10),
                   Row(
                     spacing: 6,
                     children: [
@@ -311,27 +213,11 @@ class _RebalancePageState extends State<RebalancePage> {
                         ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            LedgerCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
                   SwitchListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(18, 6, 14, 8),
+                    contentPadding: const EdgeInsets.only(left: 4),
                     title: Text(
                       context.l10n.buyOnlyRebalance,
                       style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        context.l10n.buyOnlyRebalanceSubtitle,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: l.muted),
-                      ),
                     ),
                     value: buyOnly,
                     onChanged: (val) async {
@@ -360,8 +246,8 @@ class _RebalancePageState extends State<RebalancePage> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            if (targetedItems.isEmpty && targetedWallets.isEmpty)
+            const SizedBox(height: 12),
+            if (!hasTargets)
               LedgerCard(
                 padding: const EdgeInsets.all(20),
                 child: Text(
@@ -372,18 +258,7 @@ class _RebalancePageState extends State<RebalancePage> {
                 ),
               )
             else ...[
-              SegmentedColumn(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-                    child: AllocationBars([
-                      (context.l10n.now, nowSegments),
-                      (context.l10n.after, afterSegments),
-                    ], height: 12),
-                  ),
-                  ...rows,
-                ],
-              ),
+              SegmentedColumn(children: rows),
             ],
             for (final notice in notices)
               Padding(
@@ -410,44 +285,242 @@ class _RebalancePageState extends State<RebalancePage> {
                   ],
                 ),
               ),
+            if (hasTargets)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: LedgerCard(
+                  child: ExpansionTile(
+                    internalAddSemanticForOnTap: true,
+                    expansionAnimationStyle:
+                        MediaQuery.disableAnimationsOf(context)
+                        ? AnimationStyle.noAnimation
+                        : null,
+                    title: Text(context.l10n.allocationComparison),
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      _AllocationComparison(
+                        state: state,
+                        changes: changes,
+                        plan: plan,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         );
       },
     );
   }
 
-  Future<void> _applyItemDeltas(FullData state, Map<int, double> deltas) async {
+  Future<void> _reviewAndApply(
+    FullData state,
+    TradePlan plan,
+    Map<ItemData, Item?> changes,
+  ) async {
     if (_applying) return;
     setState(() => _applying = true);
     try {
-      final db = context.read<DataCubit>().db;
-      if (deltas.values.any((delta) => delta <= -0.005)) {
-        final accepted = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(context.l10n.applyInvestment),
-            content: Text(context.l10n.confirmSales),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(context.l10n.dialogCancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(context.l10n.applyInvestment),
-              ),
-            ],
+      final cubit = context.read<DataCubit>();
+      final currency = state.settings.currencySymbol;
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: Text(context.l10n.reviewTrades),
+          content: SizedBox(
+            width: 390,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Text(context.l10n.reviewTradeChanges),
+                _PlanTotals(plan: plan, currency: currency),
+                for (final entry in changes.entries)
+                  _ReviewedTrade(
+                    before: entry.key,
+                    after: entry.value!,
+                    delta: plan.deltas[entry.key.id]!,
+                    wallet: state.walletsMap[entry.key.walletId]?.name,
+                    currency: currency,
+                  ),
+              ],
+            ),
           ),
-        );
-        if (!mounted || accepted != true) return;
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.dialogCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.applyInvestment),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || accepted != true) return;
+      final current = cubit.state;
+      if (current?.userId != state.userId ||
+          current?.settings.buyOnly != state.settings.buyOnly ||
+          current?.settings.relativeTarget != state.settings.relativeTarget) {
+        throw StateError('Portfolio or rebalance mode changed');
       }
-      await db.applyTrades(state.allItems, deltas);
-      if (mounted) Navigator.of(context).pop();
+      final undo = await cubit.db.applyTrades(
+        state.allItems,
+        plan.deltas,
+        expectedWallets: state.walletsMap.values,
+      );
+      if (mounted) {
+        showUndo(
+          context,
+          context.l10n.tradesApplied,
+          undo,
+          duration: const Duration(seconds: 10),
+        );
+        if (ModalRoute.of(context)?.isCurrent == true) {
+          Navigator.of(context).pop();
+        }
+      }
     } catch (_) {
       if (mounted) showErrorSnackbar(context, context.l10n.operationFailed);
     } finally {
       if (mounted) setState(() => _applying = false);
     }
+  }
+}
+
+class const _PlanTotals({
+  required final TradePlan plan,
+  required final String currency,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final l = context.ledger;
+    final strings = context.l10n;
+    return LedgerCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        runSpacing: 6,
+        children: [
+          for (final (label, value, color) in [
+            (strings.buy, plan.buys, l.buy),
+            (strings.sell, plan.sells, l.sell),
+            if (plan.unallocated >= 0)
+              (strings.unallocatedCash, plan.unallocated, l.ink)
+            else
+              (strings.additionalCash, -plan.unallocated, l.sell),
+          ])
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(label, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  money(context, currency, value),
+                  style: figures(14, weight: FontWeight.w600, color: color),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class const _ReviewedTrade({
+  required final ItemData before,
+  required final Item after,
+  required final double delta,
+  required final String? wallet,
+  required final String currency,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final l = context.ledger;
+    String value(Item item, {int digits = 6}) => item.isBalance
+        ? money(context, currency, item.totalValue)
+        : formatQuantity(context, item.quantity, digits: digits);
+    var previousValue = value(before);
+    var nextValue = value(after);
+    if (!before.isBalance && previousValue == nextValue) {
+      previousValue = value(before, digits: 12);
+      nextValue = value(after, digits: 12);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 3,
+      children: [
+        Text(
+          wallet == null ? before.name : '$wallet · ${before.name}',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        DeltaText(delta: delta, currency: currency, size: 14),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text:
+                    '${before.isBalance ? context.l10n.balance : context.l10n.quantity}  $previousValue',
+              ),
+              towards(l),
+              TextSpan(text: nextValue),
+            ],
+          ),
+          style: figures(12, color: l.muted),
+        ),
+      ],
+    );
+  }
+}
+
+class const _AllocationComparison({
+  required final FullData state,
+  required final Map<ItemData, Item?> changes,
+  required final TradePlan plan,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final byItem = state.hasAssetTargets;
+    final entries = [
+      if (byItem)
+        for (final item in state.allItems)
+          (
+            id: item.id,
+            name: item.name,
+            color: item.colorIn(context),
+            now: item.totalValue,
+            after: changes[item]?.totalValue ?? item.totalValue,
+          )
+      else
+        for (final wallet in state.walletsMap.values)
+          (
+            id: wallet.id,
+            name: wallet.name,
+            color: walletSeed(wallet.colorName),
+            now: wallet.totalValue,
+            after: wallet.totalValue + (plan.deltas[wallet.id] ?? 0),
+          ),
+    ];
+    final nowTotal = entries.fold(0.0, (sum, entry) => sum + entry.now);
+    final afterTotal = entries.fold(0.0, (sum, entry) => sum + entry.after);
+    return AllocationBars(
+      [context.l10n.now, context.l10n.after],
+      [
+        for (final entry in entries)
+          (
+            id: entry.id,
+            name: entry.name,
+            color: entry.color,
+            shares: [
+              nowTotal > 0 ? entry.now / nowTotal * 100 : 0,
+              afterTotal > 0 ? entry.after / afterTotal * 100 : 0,
+            ],
+          ),
+      ],
+    );
   }
 }
 
@@ -460,7 +533,7 @@ class const _AllocationTile({
   required final String currency,
   required final VoidCallback onTap,
   final double quantity = 0,
-  final double? units,
+  final double? nextQuantity,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -499,7 +572,7 @@ class const _AllocationTile({
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 DeltaText(delta: delta, currency: currency, size: 14),
-                if (units != null && delta.abs() >= 0.005) ...[
+                if (nextQuantity != null) ...[
                   const SizedBox(height: 3),
                   Text.rich(
                     TextSpan(
@@ -507,8 +580,7 @@ class const _AllocationTile({
                         TextSpan(text: '${_quantity(context, quantity)}×'),
                         towards(l),
                         TextSpan(
-                          text:
-                              '${_quantity(context, quantity + (delta > 0 ? units! : -units!))}×',
+                          text: '${_quantity(context, nextQuantity!)}×',
                           style: TextStyle(color: l.ink),
                         ),
                       ],
@@ -535,16 +607,26 @@ class const _Reveal({final Widget? child}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSize(
-    duration: _duration,
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : _duration,
     curve: Curves.easeOutCubic,
     alignment: Alignment.topCenter,
     child: AnimatedSwitcher(
-      duration: _duration,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : _duration,
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
       layoutBuilder: (current, previous) => Stack(
         alignment: Alignment.topCenter,
-        children: [...previous, ?current],
+        children: [
+          for (final old in previous)
+            IgnorePointer(
+              child: ExcludeFocus(child: ExcludeSemantics(child: old)),
+            ),
+          ?current,
+        ],
       ),
       child: child ?? const SizedBox(width: double.infinity),
     ),

@@ -154,8 +154,11 @@ class const AllocationBar(
         ];
         final sum = visible.fold<double>(0, (a, s) => a + s.value);
         final basis = sum > total ? sum : total;
-        final usable =
-            constraints.maxWidth - _gap * (visible.length - 1).clamp(0, 999);
+        final gaps = visible.length - 1;
+        final gap = gaps > 0
+            ? (constraints.maxWidth / (2 * gaps)).clamp(0.0, _gap)
+            : 0.0;
+        final usable = constraints.maxWidth - gap * (gaps > 0 ? gaps : 0);
         double left = 0;
         // Keep zero-width segments so their existing positions can animate.
         final children = <Widget>[];
@@ -175,7 +178,7 @@ class const AllocationBar(
               child: AnimatedContainer(duration: duration, color: s.color),
             ),
           );
-          if (s.value > 0) left += width + _gap;
+          if (s.value > 0) left += width + gap;
         }
         return Container(
           clipBehavior: Clip.antiAlias,
@@ -190,33 +193,128 @@ class const AllocationBar(
   );
 }
 
-/// Labeled bars stacked on top of each other: now, target, after...
+class const TradeEstimateCaption(final String currency, {super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Text(
+    context.l10n.tradeEstimatesForDeposit(money(context, currency, 0)),
+    style: Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: context.ledger.muted),
+  );
+}
+
+typedef AllocationSeries = ({
+  Object id,
+  String name,
+  Color color,
+  List<double> shares,
+});
+
+/// Compares the same named allocation across multiple snapshots.
 class const AllocationBars(
-  final List<(String, List<Segment>)> rows, {
-  final double height = 14,
+  final List<String> labels,
+  final List<AllocationSeries> series, {
   super.key,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final label = Theme.of(context).textTheme.labelSmall
-        ?.copyWith(color: context.ledger.muted);
+    final l = context.ledger;
+    final theme = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context).toString();
+    final entries = [
+      for (final segment in series)
+        if (segment.shares.any((share) => share > 0)) segment,
+    ];
+    String percent(double value) => formatPercent(value, locale);
+
     return Column(
-      spacing: 10,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
-        for (final (name, segments) in rows)
-          Row(
-            children: [
-              SizedBox(
-                width: 64,
-                child: Text(
-                  name.toUpperCase(),
-                  style: label,
-                  maxLines: 1,
-                  overflow: TextOverflow.fade,
-                  softWrap: false,
-                ),
+        for (final (index, label) in labels.indexed)
+          Semantics(
+            image: true,
+            label: [
+              label,
+              for (final segment in entries)
+                '${segment.name}: ${percent(segment.shares[index])}',
+            ].join(', '),
+            child: ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 4,
+                children: [
+                  Text(
+                    label,
+                    style: theme.labelMedium?.copyWith(color: l.muted),
+                  ),
+                  AllocationBar([
+                    for (final segment in entries)
+                      (
+                        id: segment.id,
+                        color: segment.color,
+                        value: segment.shares[index],
+                      ),
+                  ], height: 10),
+                ],
               ),
-              Expanded(child: AllocationBar(segments, height: height)),
+            ),
+          ),
+        if (entries.isNotEmpty)
+          Table(
+            columnWidths: const {0: FlexColumnWidth(2)},
+            defaultColumnWidth: const FlexColumnWidth(),
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            children: [
+              TableRow(
+                children: [
+                  const SizedBox(),
+                  for (final label in labels)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 8,
+                        top: 4,
+                      ),
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.end,
+                        style: theme.labelSmall?.copyWith(color: l.muted),
+                      ),
+                    ),
+                ],
+              ),
+              for (final entry in entries)
+                TableRow(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        spacing: 7,
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: entry.color,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                            child: const SizedBox.square(dimension: 8),
+                          ),
+                          Expanded(
+                            child: Text(entry.name, style: theme.bodySmall),
+                          ),
+                        ],
+                      ),
+                    ),
+                    for (final share in entry.shares)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: Text(
+                          percent(share),
+                          textAlign: TextAlign.end,
+                          style: figures(12, color: l.muted),
+                        ),
+                      ),
+                  ],
+                ),
             ],
           ),
       ],

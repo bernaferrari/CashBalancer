@@ -336,4 +336,22 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get currentWallet => 'Mevcut';
+
+  @override
+  String get reviewTrades => 'İşlemleri incele';
+
+  @override
+  String get reviewTradeChanges =>
+      'Planı uygulamak Cash Balancer’daki bakiyeleri ve miktarları günceller.';
+
+  @override
+  String get tradesApplied => 'İşlemler uygulandı';
+
+  @override
+  String get allocationComparison => 'Dağılım karşılaştırması';
+
+  @override
+  String tradeEstimatesForDeposit(String amount) {
+    return 'İşlem tahminleri $amount ek nakit üzerinden hesaplanır.';
+  }
 }

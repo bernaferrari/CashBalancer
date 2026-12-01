@@ -1,5 +1,6 @@
 import 'package:cash_balancer/database/data.dart';
 import 'package:cash_balancer/database/database.dart';
+import 'package:cash_balancer/page_rebalance/rebalance_plan.dart';
 import 'package:cash_balancer/util/shade_by_quantile.dart';
 import 'package:cash_balancer/util/wallet_colors.dart';
 import 'package:cash_balancer/widgets/decimal_text_input_formatter.dart';
@@ -216,8 +217,8 @@ void main() {
 
     // BTC is $600 with a 40% target, so total portfolio must reach $1500
     // ($600 / 0.40) to avoid selling BTC, requiring $500 of BOVA11 ($900 total).
-    expect(data.buyOnlyTotalForWallets, closeTo(1500, 0.01));
-    expect(data.buyOnlyTotalForItems(), closeTo(1500, 0.01));
+    expect(minimumBuyOnlyCash(data.walletHoldings, data.totalValue), 500);
+    expect(minimumBuyOnlyCash(data.assetHoldings, data.totalValue), 500);
   });
 
   test(

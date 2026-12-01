@@ -101,5 +101,10 @@
   "useAmount": "使う",
   "noTarget": "なし",
   "balanceOnlySubtitle": "貯蓄や現金の管理に。数量を使わず、残高だけを記録します。",
-  "currentWallet": "現在"
+  "currentWallet": "現在",
+  "reviewTrades": "取引を確認",
+  "reviewTradeChanges": "プランを適用すると、Cash Balancer の残高と数量が更新されます。",
+  "tradesApplied": "取引を適用しました",
+  "allocationComparison": "配分の比較",
+  "tradeEstimatesForDeposit": "取引の見積もりは追加資金 {amount} を前提としています。"
 }

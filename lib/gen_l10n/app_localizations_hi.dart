@@ -335,4 +335,22 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get currentWallet => 'वर्तमान';
+
+  @override
+  String get reviewTrades => 'लेन-देन की समीक्षा करें';
+
+  @override
+  String get reviewTradeChanges =>
+      'योजना लागू करने पर Cash Balancer में शेष राशि और इकाइयों की संख्या अपडेट होगी।';
+
+  @override
+  String get tradesApplied => 'लेन-देन लागू किए गए';
+
+  @override
+  String get allocationComparison => 'आवंटन की तुलना';
+
+  @override
+  String tradeEstimatesForDeposit(String amount) {
+    return 'अनुमानित लेन-देन की गणना $amount की नई राशि के आधार पर की गई है।';
+  }
 }

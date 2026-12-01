@@ -325,4 +325,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get currentWallet => '当前';
+
+  @override
+  String get reviewTrades => '核对交易';
+
+  @override
+  String get reviewTradeChanges => '应用此计划将更新 Cash Balancer 中的余额和数量。';
+
+  @override
+  String get tradesApplied => '交易已应用';
+
+  @override
+  String get allocationComparison => '配置对比';
+
+  @override
+  String tradeEstimatesForDeposit(String amount) {
+    return '交易估算以新增资金 $amount 为基准。';
+  }
 }

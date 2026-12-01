@@ -33,24 +33,6 @@ class const HomePage({super.key}) extends StatelessWidget {
   }
 }
 
-/// How much to buy (positive) or sell (negative) to land on [targetPercent],
-/// or null when there is no target.
-double? targetDelta({
-  required double value,
-  required double total,
-  required double targetPercent,
-  double? buyOnlyTotal,
-}) {
-  if (targetPercent < 0) return null;
-  if (buyOnlyTotal != null) {
-    return (buyOnlyTotal * targetPercent / 100 - value).clamp(
-      0.0,
-      double.infinity,
-    );
-  }
-  return total * targetPercent / 100 - value;
-}
-
 class const HomePageImpl(final FullData data, {super.key})
     extends StatelessWidget {
   @override
@@ -61,6 +43,23 @@ class const HomePageImpl(final FullData data, {super.key})
     final edge = PortfolioSplitView.contentEdge(
       MediaQuery.sizeOf(context).width,
     );
+    final plan = data.rebalance();
+    final hasAssetTargets = data.hasAssetTargets;
+    final walletDeltas = <int, double>{};
+    if (hasAssetTargets) {
+      for (final item in data.allItems) {
+        final delta = plan.deltas[item.id];
+        if (delta != null) {
+          walletDeltas.update(
+            item.walletId,
+            (total) => total + delta,
+            ifAbsent: () => delta,
+          );
+        }
+      }
+    } else {
+      walletDeltas.addAll(plan.deltas);
+    }
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
@@ -101,14 +100,6 @@ class const HomePageImpl(final FullData data, {super.key})
           SizedBox(width: edge - 13),
         ],
       ),
-      floatingActionButton: data.walletsMap.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () =>
-                  Beamer.of(context).beamToNamed("/addWallet/${data.userId}"),
-              label: Text(context.l10n.addWallet),
-              icon: const Icon(Icons.add_rounded),
-            ),
       body: data.walletsMap.isEmpty
           ? WhenEmptyCard(
               title: context.l10n.mainEmptyTitle,
@@ -144,7 +135,7 @@ class const HomePageImpl(final FullData data, {super.key})
               ),
             )
           : PortfolioSplitView(
-              header: HomeHero(data),
+              header: HomeHero(data, showTradeEstimate: plan.deltas.isNotEmpty),
               listHeader: WalletsHeader(data),
               children: [
                 for (final group in data.walletsMap.values)
@@ -152,12 +143,8 @@ class const HomePageImpl(final FullData data, {super.key})
                     itemsList: data.walletsItems[group.id],
                     group: group,
                     allTotalValue: data.totalValue,
-                    buyOnlyWalletTotal: data.settings.buyOnly
-                        ? data.buyOnlyTotalForWallets
-                        : null,
-                    buyOnlyItemsTotal: data.settings.buyOnly
-                        ? data.buyOnlyTotalForItems(group.id)
-                        : null,
+                    walletDelta: walletDeltas[group.id],
+                    itemDeltas: hasAssetTargets ? plan.deltas : const {},
                     settings: data.settings,
                   ),
               ],
@@ -167,13 +154,16 @@ class const HomePageImpl(final FullData data, {super.key})
 }
 
 /// The portfolio at a glance: the total, where it is and where it should be.
-class const HomeHero(final FullData data, {super.key}) extends StatelessWidget {
+class const HomeHero(
+  final FullData data, {
+  required final bool showTradeEstimate,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.ledger;
     final total = data.totalValue;
     final wallets = data.walletsMap.values.toList();
-    final locale = Localizations.localeOf(context).toString();
     final hasTargets = wallets.any((w) => w.targetPercent > 0);
     final hasItems = data.allItems.isNotEmpty;
 
@@ -198,59 +188,17 @@ class const HomeHero(final FullData data, {super.key}) extends StatelessWidget {
         ),
         if (total > 0) ...[
           const SizedBox(height: 22),
-          AllocationBars([
-            (
-              context.l10n.now,
-              [
-                for (final w in wallets)
-                  (
-                    id: w.id,
-                    color: walletSeed(w.colorName),
-                    value: w.totalValue / total * 100,
-                  ),
-              ],
-            ),
-            if (hasTargets)
-              (
-                context.l10n.dialogAssetTarget,
-                [
-                  for (final w in wallets)
-                    (
-                      id: w.id,
-                      color: walletSeed(w.colorName),
-                      value: w.targetPercent.clamp(0.0, 100.0),
-                    ),
-                ],
-              ),
-          ]),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              for (final w in wallets)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: walletSeed(w.colorName),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      w.name,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(fontWeight: FontWeight.w500),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      (w.totalValue / total).toPercent(locale),
-                      style: figures(12, color: l.muted),
-                    ),
+          AllocationBars(
+            [context.l10n.now, if (hasTargets) context.l10n.dialogAssetTarget],
+            [
+              for (final wallet in wallets)
+                (
+                  id: wallet.id,
+                  name: wallet.name,
+                  color: walletSeed(wallet.colorName),
+                  shares: [
+                    wallet.totalValue / total * 100,
+                    if (hasTargets) wallet.targetPercent.clamp(0.0, 100.0),
                   ],
                 ),
             ],
@@ -266,6 +214,10 @@ class const HomeHero(final FullData data, {super.key}) extends StatelessWidget {
             icon: const Icon(Icons.balance_rounded, size: 19),
             label: Text(context.l10n.rebalanceCalculator),
           ),
+          if (showTradeEstimate) ...[
+            const SizedBox(height: 8),
+            TradeEstimateCaption(data.settings.currencySymbol),
+          ],
         ],
       ],
     );
@@ -279,29 +231,46 @@ class const WalletsHeader(final FullData data, {super.key})
   Widget build(BuildContext context) {
     final l = context.ledger;
     final count = data.allItems.length;
-    return SectionLabel(
-      context.l10n.walletsLabel,
-      trailing: count == 0
-          ? null
-          : TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 34),
-                padding: const EdgeInsets.fromLTRB(10, 0, 4, 0),
-                foregroundColor: l.ink,
-                textStyle: Theme.of(context).textTheme.titleSmall,
-                tapTargetSize: MaterialTapTargetSize.padded,
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 10),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        children: [
+          Text(
+            context.l10n.walletsLabel.toUpperCase(),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: l.muted),
+          ),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            children: [
+              if (count > 0)
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+                  onPressed: () => Beamer.of(context).beamToNamed('/analysis'),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      Text(context.l10n.allItems),
+                      Text('$count', style: figures(12, color: l.muted)),
+                    ],
+                  ),
+                ),
+              TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () =>
+                    Beamer.of(context).beamToNamed('/addWallet/${data.userId}'),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(context.l10n.addWallet),
               ),
-              onPressed: () => Beamer.of(context).beamToNamed('/analysis'),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(context.l10n.allItems),
-                  const SizedBox(width: 6),
-                  Text('$count', style: figures(12.5, color: l.muted)),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: l.muted),
-                ],
-              ),
-            ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -341,7 +310,7 @@ class const PortfolioSplitView({
               const SizedBox(width: 24),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 32, 120),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 32, 24),
                   children: [
                     ?listHeader,
                     for (final child in children)
@@ -361,7 +330,7 @@ class const PortfolioSplitView({
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(_margin, 8, _margin, 120),
+          padding: const EdgeInsets.fromLTRB(_margin, 8, _margin, 24),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 28),
@@ -382,8 +351,8 @@ class const GroupCard({
   required final List<ItemData>? itemsList,
   required final WalletData group,
   required final double allTotalValue,
-  final double? buyOnlyWalletTotal,
-  final double? buyOnlyItemsTotal,
+  final double? walletDelta,
+  required final Map<int, double> itemDeltas,
   required final SettingsData settings,
 }) extends StatelessWidget {
   @override
@@ -392,12 +361,7 @@ class const GroupCard({
     final color = WalletColor.fromName(group.colorName);
     final share = allTotalValue > 0 ? group.totalValue / allTotalValue : 0.0;
     final hasTarget = group.targetPercent >= 0;
-    final delta = targetDelta(
-      value: group.totalValue,
-      total: allTotalValue,
-      targetPercent: group.targetPercent,
-      buyOnlyTotal: buyOnlyWalletTotal,
-    );
+    final delta = walletDelta;
     final items = itemsList ?? const <ItemData>[];
 
     return SegmentedColumn(
@@ -513,7 +477,7 @@ class const GroupCard({
               item,
               settings.relativeTarget ? group.totalValue : allTotalValue,
               settings.currencySymbol,
-              buyOnlyTotalValue: buyOnlyItemsTotal,
+              delta: itemDeltas[item.id],
             ),
       ],
     );
@@ -549,21 +513,15 @@ class const ItemCard(
   final ItemData item,
   final double totalValue,
   final String currencySymbol, {
-  final double? buyOnlyTotalValue,
+  final double? delta,
   super.key,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final delta = this.delta;
     final l = context.ledger;
     final double itemValue = item.totalValue;
     final double ratio = totalValue > 0 ? itemValue / totalValue : 0;
-    final delta = targetDelta(
-      value: itemValue,
-      total: totalValue,
-      targetPercent: item.targetPercent,
-      buyOnlyTotal: buyOnlyTotalValue,
-    );
-
     return Row(
       children: [
         Expanded(

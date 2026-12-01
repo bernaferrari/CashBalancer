@@ -45,6 +45,8 @@ class const DetailsPageImpl(final FullData data, {super.key})
         if (data.walletsMap.containsKey(item.walletId)) item,
     ];
 
+    final plan = data.rebalance();
+    final hasAssetTargets = data.hasAssetTargets;
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.allItems),
@@ -61,10 +63,21 @@ class const DetailsPageImpl(final FullData data, {super.key})
               subtitle: context.l10n.mainEmptySubtitle,
             )
           : PortfolioSplitView(
-              header: _ItemsHero(data, items),
+              header: _ItemsHero(
+                data,
+                items,
+                showTradeEstimate: hasAssetTargets,
+              ),
               children: [
                 SegmentedColumn(
-                  children: [for (final item in items) _ShareRow(data, item)],
+                  children: [
+                    for (final item in items)
+                      _ShareRow(
+                        data,
+                        item,
+                        hasAssetTargets ? plan.deltas[item.id] : null,
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -72,12 +85,16 @@ class const DetailsPageImpl(final FullData data, {super.key})
   }
 }
 
-class const _ItemsHero(final FullData data, final List<ItemData> items)
-    extends StatelessWidget {
+class const _ItemsHero(
+  final FullData data,
+  final List<ItemData> items, {
+  required final bool showTradeEstimate,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = data.totalValue;
-    final hasTargets = items.any((i) => i.targetPercent > 0);
+    final hasTargets =
+        !data.settings.relativeTarget && items.any((i) => i.targetPercent > 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -90,31 +107,25 @@ class const _ItemsHero(final FullData data, final List<ItemData> items)
         HeroAmount(money(context, data.settings.currencySymbol, total)),
         if (total > 0) ...[
           const SizedBox(height: 22),
-          AllocationBars([
-            (
-              context.l10n.now,
-              [
-                for (final i in items)
-                  (
-                    id: i.id,
-                    color: i.colorIn(context),
-                    value: i.totalValue / total * 100,
-                  ),
-              ],
-            ),
-            if (hasTargets && !data.settings.relativeTarget)
-              (
-                context.l10n.dialogAssetTarget,
-                [
-                  for (final i in items)
-                    (
-                      id: i.id,
-                      color: i.colorIn(context),
-                      value: i.targetPercent.clamp(0.0, 100.0),
-                    ),
-                ],
-              ),
-          ]),
+          AllocationBars(
+            [context.l10n.now, if (hasTargets) context.l10n.dialogAssetTarget],
+            [
+              for (final item in items)
+                (
+                  id: item.id,
+                  name: item.name,
+                  color: item.colorIn(context),
+                  shares: [
+                    item.totalValue / total * 100,
+                    if (hasTargets) item.targetPercent.clamp(0.0, 100.0),
+                  ],
+                ),
+            ],
+          ),
+        ],
+        if (showTradeEstimate) ...[
+          const SizedBox(height: 16),
+          TradeEstimateCaption(data.settings.currencySymbol),
         ],
       ],
     );
@@ -122,10 +133,14 @@ class const _ItemsHero(final FullData data, final List<ItemData> items)
 }
 
 /// One holding with its share of the portfolio drawn against its target.
-class const _ShareRow(final FullData data, final ItemData item)
-    extends StatelessWidget {
+class const _ShareRow(
+  final FullData data,
+  final ItemData item,
+  final double? delta,
+) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final delta = this.delta;
     final l = context.ledger;
     final currency = data.settings.currencySymbol;
     final basis = data.settings.relativeTarget
@@ -133,15 +148,6 @@ class const _ShareRow(final FullData data, final ItemData item)
         : data.totalValue;
     final share = basis > 0 ? item.totalValue / basis : 0.0;
     final hasTarget = item.targetPercent >= 0;
-    final delta = targetDelta(
-      value: item.totalValue,
-      total: basis,
-      targetPercent: item.targetPercent,
-      buyOnlyTotal: data.settings.buyOnly
-          ? data.buyOnlyTotalForItems(item.walletId)
-          : null,
-    );
-
     return TextButton(
       style: TextButton.styleFrom(
         padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),

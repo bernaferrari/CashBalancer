@@ -336,4 +336,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get currentWallet => 'Atual';
+
+  @override
+  String get reviewTrades => 'Revisar operações';
+
+  @override
+  String get reviewTradeChanges =>
+      'Aplicar o plano atualiza os saldos e as quantidades no Cash Balancer.';
+
+  @override
+  String get tradesApplied => 'Operações aplicadas';
+
+  @override
+  String get allocationComparison => 'Comparação da alocação';
+
+  @override
+  String tradeEstimatesForDeposit(String amount) {
+    return 'Os valores estimados consideram um aporte de $amount.';
+  }
 }

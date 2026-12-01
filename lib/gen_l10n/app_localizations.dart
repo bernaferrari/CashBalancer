@@ -729,6 +729,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Current'**
   String get currentWallet;
+
+  /// No description provided for @reviewTrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Review trades'**
+  String get reviewTrades;
+
+  /// No description provided for @reviewTradeChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Applying this plan updates the balances and quantities in Cash Balancer.'**
+  String get reviewTradeChanges;
+
+  /// No description provided for @tradesApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Trades applied'**
+  String get tradesApplied;
+
+  /// No description provided for @allocationComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocation comparison'**
+  String get allocationComparison;
+
+  /// No description provided for @tradeEstimatesForDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade estimates assume {amount} in new cash.'**
+  String tradeEstimatesForDeposit(String amount);
 }
 
 class _AppLocalizationsDelegate

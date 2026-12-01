@@ -326,4 +326,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get currentWallet => '現在';
+
+  @override
+  String get reviewTrades => '取引を確認';
+
+  @override
+  String get reviewTradeChanges => 'プランを適用すると、Cash Balancer の残高と数量が更新されます。';
+
+  @override
+  String get tradesApplied => '取引を適用しました';
+
+  @override
+  String get allocationComparison => '配分の比較';
+
+  @override
+  String tradeEstimatesForDeposit(String amount) {
+    return '取引の見積もりは追加資金 $amount を前提としています。';
+  }
 }

@@ -1,9 +1,19 @@
-import 'dart:math' as math;
-
+import '../page_rebalance/rebalance_plan.dart';
 import 'database.dart';
 
 extension ItemValueX on Item {
   double get totalValue => price * quantity;
+
+  Item? afterTrade(double delta) {
+    final value = totalValue + delta;
+    if (delta == 0) return this;
+    if (!value.isFinite || value < 0) return null;
+    if (isBalance) return copyWith(price: value, quantity: 1);
+    final nextQuantity = quantityAfterTrade(price, totalValue, delta);
+    return nextQuantity != null && nextQuantity.isFinite
+        ? copyWith(quantity: nextQuantity)
+        : null;
+  }
 }
 
 class ItemData({
@@ -47,47 +57,50 @@ class const FullData({
   required final Map<int, WalletData> walletsMap,
   required final SettingsData settings,
 }) {
-  /// Minimum portfolio total required to reach wallet targets without selling.
-  double get buyOnlyTotalForWallets {
-    double requiredTotal = totalValue;
-    for (final wallet in walletsMap.values) {
-      if (wallet.targetPercent > 0) {
-        requiredTotal = math.max(
-          requiredTotal,
-          wallet.totalValue / (wallet.targetPercent / 100),
-        );
-      }
-    }
-    return requiredTotal;
-  }
+  List<Holding> get assetHoldings => [
+    for (final item in allItems)
+      (id: item.id, value: item.totalValue, target: item.targetPercent),
+  ];
 
-  /// Minimum total required to reach item targets without selling.
-  double buyOnlyTotalForItems([int? walletId]) {
-    if (settings.relativeTarget && walletId != null) {
-      final baseTotal = walletsMap[walletId]?.totalValue ?? 0;
-      final items = walletsItems[walletId] ?? const [];
-      double requiredTotal = baseTotal;
-      for (final item in items) {
-        if (item.targetPercent > 0) {
-          requiredTotal = math.max(
-            requiredTotal,
-            item.totalValue / (item.targetPercent / 100),
+  List<Holding> get walletHoldings => [
+    for (final wallet in walletsMap.values)
+      (id: wallet.id, value: wallet.totalValue, target: wallet.targetPercent),
+  ];
+
+  bool get hasAssetTargets => allItems.any((item) => item.targetPercent >= 0);
+
+  TradePlan rebalance([double deposit = 0]) {
+    final byAsset = hasAssetTargets;
+    final holdings = byAsset ? assetHoldings : walletHoldings;
+    final deltas = byAsset && settings.relativeTarget
+        ? allocateRelative(
+            {
+              for (final wallet in walletsMap.values)
+                wallet.id: (
+                  value: wallet.totalValue,
+                  weight: wallet.targetPercent,
+                  holdings: [
+                    for (final item
+                        in walletsItems[wallet.id] ?? const <ItemData>[])
+                      if (item.targetPercent >= 0)
+                        (
+                          id: item.id,
+                          value: item.totalValue,
+                          target: item.targetPercent,
+                        ),
+                  ],
+                ),
+            },
+            cash: deposit,
+            buyOnly: settings.buyOnly,
+          )
+        : allocate(
+            holdings,
+            total: totalValue,
+            cash: deposit,
+            buyOnly: settings.buyOnly,
           );
-        }
-      }
-      return requiredTotal;
-    }
-
-    double requiredTotal = totalValue;
-    for (final item in allItems) {
-      if (item.targetPercent > 0) {
-        requiredTotal = math.max(
-          requiredTotal,
-          item.totalValue / (item.targetPercent / 100),
-        );
-      }
-    }
-    return requiredTotal;
+    return TradePlan.rounded(holdings, deltas, deposit);
   }
 }
 

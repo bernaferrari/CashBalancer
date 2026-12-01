@@ -101,5 +101,10 @@
   "useAmount": "Usar",
   "noTarget": "Ninguno",
   "balanceOnlySubtitle": "Para ahorros o efectivo: un solo saldo, sin unidades.",
-  "currentWallet": "Actual"
+  "currentWallet": "Actual",
+  "reviewTrades": "Revisar operaciones",
+  "reviewTradeChanges": "Al aplicar el plan se actualizan los saldos y las cantidades en Cash Balancer.",
+  "tradesApplied": "Operaciones aplicadas",
+  "allocationComparison": "Comparación de la asignación",
+  "tradeEstimatesForDeposit": "Las operaciones estimadas se basan en una aportación de {amount}."
 }

@@ -101,5 +101,10 @@
   "useAmount": "Utiliser",
   "noTarget": "Aucun",
   "balanceOnlySubtitle": "Pour l’épargne ou les espèces. Seul le solde est nécessaire.",
-  "currentWallet": "Actuel"
+  "currentWallet": "Actuel",
+  "reviewTrades": "Vérifier les opérations",
+  "reviewTradeChanges": "L’application du plan met à jour les soldes et les quantités dans Cash Balancer.",
+  "tradesApplied": "Opérations appliquées",
+  "allocationComparison": "Comparaison des allocations",
+  "tradeEstimatesForDeposit": "Les opérations estimées supposent un apport de {amount}."
 }

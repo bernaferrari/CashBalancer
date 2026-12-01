@@ -101,5 +101,10 @@
   "useAmount": "उपयोग करें",
   "noTarget": "कोई नहीं",
   "balanceOnlySubtitle": "बचत या नकद के लिए: केवल शेष राशि, कोई इकाई नहीं।",
-  "currentWallet": "वर्तमान"
+  "currentWallet": "वर्तमान",
+  "reviewTrades": "लेन-देन की समीक्षा करें",
+  "reviewTradeChanges": "योजना लागू करने पर Cash Balancer में शेष राशि और इकाइयों की संख्या अपडेट होगी।",
+  "tradesApplied": "लेन-देन लागू किए गए",
+  "allocationComparison": "आवंटन की तुलना",
+  "tradeEstimatesForDeposit": "अनुमानित लेन-देन की गणना {amount} की नई राशि के आधार पर की गई है।"
 }

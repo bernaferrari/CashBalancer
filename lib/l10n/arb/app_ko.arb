@@ -101,5 +101,10 @@
   "useAmount": "적용",
   "noTarget": "없음",
   "balanceOnlySubtitle": "예금이나 현금용: 수량 없이 잔액만 기록해요.",
-  "currentWallet": "현재"
+  "currentWallet": "현재",
+  "reviewTrades": "거래 검토",
+  "reviewTradeChanges": "계획을 적용하면 Cash Balancer의 잔액과 수량이 업데이트됩니다.",
+  "tradesApplied": "거래 적용 완료",
+  "allocationComparison": "자산 배분 비교",
+  "tradeEstimatesForDeposit": "예상 거래 금액은 추가 자금 {amount}을 기준으로 계산됩니다."
 }

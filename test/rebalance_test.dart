@@ -58,6 +58,64 @@ void main() {
     expect(minimumBuyOnlyCash(holdings, 200), isNull);
   });
 
+  test('sub-cent sales and buys reconcile as a funded cent trade', () {
+    const holdings = [
+      (id: 1, value: 1.0, target: 33.2),
+      (id: 2, value: 1.0, target: 33.2),
+      (id: 3, value: 1.0, target: 33.6),
+    ];
+    final plan = TradePlan.rounded(
+      holdings.reversed,
+      allocate(holdings, total: 3, cash: 0, buyOnly: false),
+      0,
+    );
+    expect(plan.deltas, {1: -0.01, 2: 0, 3: 0.01});
+    expect(plan.buys, 0.01);
+    expect(plan.sells, 0.01);
+    expect(plan.unallocated, 0);
+  });
+
+  test('buy-only allocates the rounded deposit without overspending', () {
+    const holdings = [
+      (id: 1, value: 0.0, target: 50.0),
+      (id: 2, value: 0.0, target: 50.0),
+    ];
+    final plan = TradePlan.rounded(
+      holdings,
+      allocate(holdings, total: 0, cash: 0.01, buyOnly: true),
+      0.01,
+    );
+    expect(plan.deltas.values, unorderedEquals([0, 0.01]));
+    expect(plan.unallocated, 0);
+  });
+
+  test(
+    'rounding respects available holdings and reports actual shortfalls',
+    () {
+      const holdings = [
+        (id: 1, value: 0.004, target: 0.0),
+        (id: 2, value: 0.004, target: 0.0),
+        (id: 3, value: 0.0, target: 100.0),
+      ];
+      final plan = TradePlan.rounded(holdings, {
+        1: -0.004,
+        2: -0.004,
+        3: 0.008,
+      }, 0);
+      expect(plan.deltas.values, everyElement(0));
+      expect(plan.unallocated, 0);
+      final underfunded = TradePlan.rounded(holdings, {3: 1.02}, 1);
+      expect(underfunded.unallocated, -0.02);
+    },
+  );
+
+  test('a sale can use the full balance when it is already an exact cent', () {
+    const holdings = [(id: 1, value: 1.13, target: 0.0)];
+    final plan = TradePlan.rounded(holdings, {1: -1.13}, 0);
+    expect(plan.deltas, {1: -1.13});
+    expect(plan.unallocated, 1.13);
+  });
+
   test('currency format handles scientific notation and locale separators', () {
     expect(formatMoney(1e-7, 'en', r'$'), r'$0.00');
     expect(formatMoney(-1e-7, 'en', r'$'), r'$0.00');

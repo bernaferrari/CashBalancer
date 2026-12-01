@@ -101,5 +101,10 @@
   "useAmount": "Übernehmen",
   "noTarget": "Keins",
   "balanceOnlySubtitle": "Für Erspartes oder Bargeld: ein Saldo, keine Stückzahl.",
-  "currentWallet": "Aktuell"
+  "currentWallet": "Aktuell",
+  "reviewTrades": "Transaktionen prüfen",
+  "reviewTradeChanges": "Beim Anwenden des Plans werden Salden und Mengen in Cash Balancer aktualisiert.",
+  "tradesApplied": "Transaktionen angewendet",
+  "allocationComparison": "Aufteilung im Vergleich",
+  "tradeEstimatesForDeposit": "Die geschätzten Transaktionen gehen von einer Einzahlung von {amount} aus."
 }

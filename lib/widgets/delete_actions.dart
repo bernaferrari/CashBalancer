@@ -28,17 +28,21 @@ void showDeleted(
   BuildContext context,
   String name,
   Future<void> Function() undo,
-) {
+) => showUndo(context, context.l10n.deleted(name), undo);
+
+void showUndo(
+  BuildContext context,
+  String message,
+  Future<void> Function() undo, {
+  Duration duration = const Duration(seconds: 4),
+}) {
   final messenger = ScaffoldMessenger.of(context);
   final strings = context.l10n;
   var restoring = false;
   messenger.showSnackBar(
     SnackBar(
-      content: Text(
-        strings.deleted(name),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
+      content: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis),
+      duration: duration,
       persist: MediaQuery.accessibleNavigationOf(context),
       action: SnackBarAction(
         label: strings.undo,

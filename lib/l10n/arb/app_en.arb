@@ -147,5 +147,17 @@
   "useAmount": "Use",
   "noTarget": "None",
   "balanceOnlySubtitle": "For savings or cash: a single balance, no units.",
-  "currentWallet": "Current"
+  "currentWallet": "Current",
+  "reviewTrades": "Review trades",
+  "reviewTradeChanges": "Applying this plan updates the balances and quantities in Cash Balancer.",
+  "tradesApplied": "Trades applied",
+  "allocationComparison": "Allocation comparison",
+  "tradeEstimatesForDeposit": "Trade estimates assume {amount} in new cash.",
+  "@tradeEstimatesForDeposit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

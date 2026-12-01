@@ -101,5 +101,10 @@
   "useAmount": "Kullan",
   "noTarget": "Yok",
   "balanceOnlySubtitle": "Birikim veya nakit için: adet yok, tek bir bakiye.",
-  "currentWallet": "Mevcut"
+  "currentWallet": "Mevcut",
+  "reviewTrades": "İşlemleri incele",
+  "reviewTradeChanges": "Planı uygulamak Cash Balancer’daki bakiyeleri ve miktarları günceller.",
+  "tradesApplied": "İşlemler uygulandı",
+  "allocationComparison": "Dağılım karşılaştırması",
+  "tradeEstimatesForDeposit": "İşlem tahminleri {amount} ek nakit üzerinden hesaplanır."
 }

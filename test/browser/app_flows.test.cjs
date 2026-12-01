@@ -190,7 +190,7 @@ test('cancel a sale, then apply it without changing a one-share holding’s unit
   await button(page, 'Invest & Rebalance').click();
   await button(page, '+$100').click();
   const confirm = page.getByRole('alertdialog');
-  await button(page, 'Apply to portfolio').click();
+  await button(page, 'Review trades').click();
   await button(confirm, 'Cancel').click();
   await confirm.waitFor({state: 'hidden'});
   await button(page, 'Back').click();
@@ -200,7 +200,7 @@ test('cancel a sale, then apply it without changing a one-share holding’s unit
 
   await button(page, 'Invest & Rebalance').click();
   await button(page, '+$100').click();
-  await button(page, 'Apply to portfolio').click();
+  await button(page, 'Review trades').click();
   await button(confirm, 'Apply to portfolio').click();
   await total(page, /500\.00/).waitFor();
   await settings(page);
@@ -211,4 +211,69 @@ test('cancel a sale, then apply it without changing a one-share holding’s unit
   assert.ok(Math.abs(share.quantity - 5 / 6) < 1e-10);
   assert.equal(cash.price, 250);
   assert.equal(cash.quantity, 1);
+}));
+
+async function restoreHoldings(page, wallets, amount) {
+  await settings(page);
+  await selectBackup(page, JSON.stringify({version: 1, wallets}));
+  await button(page, 'Merge').click();
+  await button(page, 'Back').click();
+  await total(page, amount).waitFor();
+}
+
+const balance = (name, price, targetPercent) => ({
+  name, price, targetPercent, quantity: 1, isBalance: true,
+});
+
+test('portfolio and calculator show the same zero-deposit wallet-relative trades', t => withApp(t, async page => {
+  await restoreHoldings(page, [
+    {name: 'West', colorName: 'sky', targetPercent: 50, items: [balance('First asset', 80, 100)]},
+    {name: 'East', colorName: 'emerald', targetPercent: 50, items: [balance('Second asset', 20, 100)]},
+  ], /100\.00/);
+  await settings(page);
+  await page.getByRole('switch', {name: /Targets per wallet/}).click();
+  await button(page, 'Back').click();
+  const sale = page.getByRole('button', {name: /First asset.*Sell.*30\.00/});
+  await sale.waitFor();
+  await button(page, 'Invest & Rebalance').click();
+  await sale.waitFor();
+  await page.getByRole('button', {name: /Allocation comparison/}).click();
+  await page.getByRole('img', {name: /After.*First asset: 50%/}).waitFor();
+}));
+
+test('a balanced cent plan can be reviewed and applied at zero deposit', t => withApp(t, async page => {
+  await restoreHoldings(page, [
+    {name: 'Trading', colorName: 'sky', targetPercent: 100, items: [
+      balance('One', 1, 33.2), balance('Two', 1, 33.2), balance('Three', 1, 33.6),
+    ]},
+  ], /3\.00/);
+  await button(page, 'Invest & Rebalance').click();
+  await button(page, 'Review trades').click();
+  const review = page.getByRole('alertdialog');
+  await review.getByText(/Trading · One/).waitFor();
+  await review.getByText(/Trading · Three/).waitFor();
+  await button(review, 'Apply to portfolio').click();
+  await total(page, /3\.00/).waitFor();
+  await page.getByRole('button', {name: /Three.*1\.01/}).waitFor();
+}));
+
+test('buy-only plans show a review and can be undone', t => withApp(t, async page => {
+  await restoreHoldings(page, [
+    {name: 'Trading', colorName: 'sky', targetPercent: 100, items: [
+      balance('Savings', 100, 100),
+    ]},
+  ], /100\.00/);
+  await button(page, 'Invest & Rebalance').click();
+  await page.getByRole('switch', {name: /Buy-only rebalancing/}).click();
+  await page.getByRole('switch', {name: /Buy-only rebalancing/, checked: true}).waitFor();
+  await button(page, '+$100').click();
+  await button(page, 'Review trades').click();
+  const review = page.getByRole('alertdialog');
+  await review.getByText(/Trading · Savings/).waitFor();
+  await button(review, 'Cancel').click();
+  await button(page, 'Review trades').click();
+  await button(review, 'Apply to portfolio').click();
+  await total(page, /200\.00/).waitFor();
+  await button(page, 'Undo').click();
+  await total(page, /100\.00/).waitFor();
 }));

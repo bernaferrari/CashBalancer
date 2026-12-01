@@ -101,5 +101,10 @@
   "useAmount": "Usa",
   "noTarget": "Nessuno",
   "balanceOnlySubtitle": "Per risparmi o contanti: un unico saldo, senza unità.",
-  "currentWallet": "Attuale"
+  "currentWallet": "Attuale",
+  "reviewTrades": "Rivedi le operazioni",
+  "reviewTradeChanges": "Applicando il piano aggiorni i saldi e le quantità in Cash Balancer.",
+  "tradesApplied": "Operazioni applicate",
+  "allocationComparison": "Confronto delle allocazioni",
+  "tradeEstimatesForDeposit": "Le operazioni stimate considerano un versamento di {amount}."
 }
