@@ -258,6 +258,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'El archivo no es una copia válida de Cash Balancer.';
 
   @override
+  String get legacyBackupSettings =>
+      'Esta copia es anterior al guardado de los ajustes de rebalanceo. Las carteras restauradas sin ajustes heredan los de la cartera activa.';
+
+  @override
+  String get backupTargetModeConflict =>
+      'Esta copia usa un modo de objetivos distinto para una cartera existente. Combinar cambiaría el significado de los objetivos importados. Reemplazar permite restaurar los ajustes originales.';
+
+  @override
   String get sampleStocks => 'Acciones';
 
   @override

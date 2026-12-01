@@ -77,6 +77,8 @@
   "restoreExplanation": "Beim Zusammenführen bleiben die Daten erhalten und fehlende Einträge werden ergänzt. Ersetzen überschreibt bei einer vollständigen Sicherung alle Portfolios oder bei einer älteren Sicherung das aktive Portfolio.",
   "backupRestored": "Sicherung wiederhergestellt",
   "invalidBackup": "Die Datei ist keine gültige Cash-Balancer-Sicherung.",
+  "legacyBackupSettings": "Diese Sicherung stammt aus einer Zeit, in der die Neugewichtungseinstellungen noch nicht gespeichert wurden. Wiederhergestellte Portfolios ohne Einstellungen übernehmen die des aktiven Portfolios.",
+  "backupTargetModeConflict": "Diese Sicherung verwendet für ein bestehendes Portfolio einen anderen Zielmodus. Beim Zusammenführen würde sich die Bedeutung der importierten Ziele ändern. Durch Ersetzen lassen sich die ursprünglichen Einstellungen wiederherstellen.",
   "sampleStocks": "Aktien",
   "sampleCrypto": "Kryptowährungen",
   "sampleCash": "Bargeld",

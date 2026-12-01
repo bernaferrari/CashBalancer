@@ -31,10 +31,6 @@
 .pub/
 /build/
 
-# Web related
-web/drift_worker.js
-web/sqlite3.wasm
-
 # Symbolication related
 app.*.symbols
 

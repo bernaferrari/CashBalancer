@@ -30,6 +30,9 @@ class Wallets extends Table {
 
 class Users extends Table {
   TextColumn get currencySymbol => text().nullable()();
+  BoolColumn get relativeTarget =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get buyOnly => boolean().withDefault(const Constant(false))();
   IntColumn get id => integer().autoIncrement()();
 
   TextColumn get backupId => text().nullable().clientDefault(newBackupId)();
@@ -64,7 +67,7 @@ class Items extends Table {
 )
 class Database(super.e) extends _$Database {
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration {
@@ -90,6 +93,19 @@ class Database(super.e) extends _$Database {
               );
             }
           }
+          if (from < 4) {
+            final preferences = RxSharedPreferences.getInstance();
+            await m.addColumn(users, users.relativeTarget);
+            await m.addColumn(users, users.buyOnly);
+            await update(users).write(
+              UsersCompanion(
+                relativeTarget: Value(
+                  await preferences.getBool('relativeTarget') ?? false,
+                ),
+                buyOnly: Value(await preferences.getBool('buyOnly') ?? false),
+              ),
+            );
+          }
         });
       },
       beforeOpen: (details) async {
@@ -109,40 +125,20 @@ class Database(super.e) extends _$Database {
       ..where((item) => item.userId.equals(userId));
 
     final rxPrefs = RxSharedPreferences.getInstance();
-    final relativeTargetStream = rxPrefs.getBoolStream('relativeTarget');
-    final buyOnlyStream = rxPrefs.getBoolStream('buyOnly');
     final currencySymbolStream = rxPrefs.getStringStream('currencySymbol');
     final sortBy = rxPrefs.getIntStream('sortBy');
     final themeMode = rxPrefs.getIntStream('themeMode');
     final languageCodeStream = rxPrefs.getStringStream('languageCode');
 
     final settingsData =
-        Rx.combineLatest6<
-          bool?,
-          bool?,
-          String?,
-          int?,
-          int?,
-          String?,
-          SettingsData
-        >(
-          relativeTargetStream,
-          buyOnlyStream,
+        Rx.combineLatest4<String?, int?, int?, String?, SettingsData>(
           currencySymbolStream,
           sortBy,
           themeMode,
           languageCodeStream,
-          (
-            relativeTarget,
-            buyOnly,
-            currencySymbol,
-            sortBy,
-            themeMode,
-            languageCode,
-          ) {
+          (currencySymbol, sortBy, themeMode, languageCode) {
             return SettingsData(
-              relativeTarget: relativeTarget ?? false,
-              buyOnly: buyOnly ?? false,
+              relativeTarget: false,
               currencySymbol: currencySymbol ?? "\$",
               sortBy: sortBy ?? 0,
               themeMode: themeMode ?? 0,
@@ -230,7 +226,7 @@ class Database(super.e) extends _$Database {
           allItems: allItemData,
           walletsItems: groupedItemData,
           walletsMap: sortedWalletsMap,
-          settings: settings.withCurrency(currentUser?.currencySymbol),
+          settings: settings.forPortfolio(currentUser),
         );
       },
     );
@@ -251,6 +247,11 @@ class Database(super.e) extends _$Database {
   Future<bool> editUser(User user) {
     return update(users).replace(user);
   }
+
+  Future<int> renameUser(int id, String name) =>
+      (update(users)..where((row) => row.id.equals(id))).write(
+        UsersCompanion(name: Value(name)),
+      );
 
   Future<int> createGroup({
     required int id,
@@ -323,6 +324,7 @@ class Database(super.e) extends _$Database {
     Iterable<Item> holdings,
     Map<int, double> deltas, {
     Iterable<Wallet>? expectedWallets,
+    ({bool relativeTarget, bool buyOnly})? expectedMode,
   }) => transaction(() async {
     final before = {for (final item in holdings) item.id: item};
     final changes = <Item>[];
@@ -333,6 +335,15 @@ class Database(super.e) extends _$Database {
         throw StateError('Trade has no valid resulting holding');
       }
       changes.add(next);
+    }
+    if (changes.isNotEmpty && expectedMode != null) {
+      final user = await (select(
+        users,
+      )..where((row) => row.id.equals(changes.first.userId))).getSingleOrNull();
+      if (user?.relativeTarget != expectedMode.relativeTarget ||
+          user?.buyOnly != expectedMode.buyOnly) {
+        throw StateError('Rebalance mode changed while reviewing trades');
+      }
     }
     if (changes.isNotEmpty && expectedWallets != null) {
       final userId = changes.first.userId;
@@ -508,6 +519,21 @@ class Database(super.e) extends _$Database {
     );
   }
 
+  Future<void> setPortfolioRebalanceSettings(
+    int id, {
+    bool? relativeTarget,
+    bool? buyOnly,
+  }) async {
+    final changed = await (update(users)..where((row) => row.id.equals(id)))
+        .write(
+          UsersCompanion(
+            relativeTarget: Value.absentIfNull(relativeTarget),
+            buyOnly: Value.absentIfNull(buyOnly),
+          ),
+        );
+    if (changed != 1) throw StateError('Portfolio no longer exists');
+  }
+
   Future<int> getDefaultUser() async {
     final existingUsers = await select(users).get();
     if (existingUsers.isNotEmpty) {
@@ -638,13 +664,15 @@ class Database(super.e) extends _$Database {
         await RxSharedPreferences.getInstance().getString('currencySymbol') ??
         r'$';
     return const JsonEncoder.withIndent('  ').convert({
-      'version': 3,
+      'version': 4,
       'portfolios': [
         for (final portfolio in await select(users).get())
           {
             'id': portfolio.backupId,
             'name': portfolio.name,
             'currencySymbol': portfolio.currencySymbol ?? currency,
+            'relativeTarget': portfolio.relativeTarget,
+            'buyOnly': portfolio.buyOnly,
             'wallets': await _walletPayload(portfolio.id, includeIds: true),
           },
       ],
@@ -663,23 +691,30 @@ class Database(super.e) extends _$Database {
     );
   }
 
-  Future<({int added, int kept})> previewBackupMerge(
-    int userId,
-    String jsonString,
-  ) async {
+  Future<({int added, int kept, bool legacy, bool targetModeConflict})>
+  previewBackupMerge(int userId, String jsonString) async {
     final backup = decodeBackup(jsonString);
     final result = await transaction(
       () => _restoreBackup(userId, backup, preview: true),
     );
-    return (added: result.added, kept: result.kept);
+    return (
+      added: result.added,
+      kept: result.kept,
+      legacy: backup.portfolios.first.relativeTarget == null,
+      targetModeConflict: result.targetModeConflict,
+    );
   }
 
-  Future<({int? firstId, int added, int kept})> _restoreBackup(
+  Future<({int? firstId, int added, int kept, bool targetModeConflict})>
+  _restoreBackup(
     int userId,
     Backup backup, {
     bool preview = false,
     bool replace = false,
   }) async {
+    final activePortfolio = await (select(
+      users,
+    )..where((row) => row.id.equals(userId))).getSingleOrNull();
     if (replace && !backup.singlePortfolio) {
       await delete(items).go();
       await delete(wallets).go();
@@ -696,6 +731,7 @@ class Database(super.e) extends _$Database {
     int? firstId;
     var added = 0;
     var kept = 0;
+    var targetModeConflict = false;
 
     for (final portfolio in backup.portfolios) {
       final user = backup.singlePortfolio
@@ -716,6 +752,14 @@ class Database(super.e) extends _$Database {
               name: portfolio.name,
               currencySymbol: Value(portfolio.currency),
               backupId: Value(portfolio.id ?? newBackupId()),
+              relativeTarget: Value(
+                portfolio.relativeTarget ??
+                    activePortfolio?.relativeTarget ??
+                    false,
+              ),
+              buyOnly: Value(
+                portfolio.buyOnly ?? activePortfolio?.buyOnly ?? false,
+              ),
             ),
           );
         }
@@ -768,6 +812,13 @@ class Database(super.e) extends _$Database {
             kept++;
             continue;
           }
+          if (item.target >= 0 &&
+              user != null &&
+              portfolio.relativeTarget != null &&
+              portfolio.relativeTarget != user.relativeTarget) {
+            if (!preview) throw const BackupTargetModeConflict();
+            targetModeConflict = true;
+          }
           added++;
           if (!preview) {
             await into(items).insert(
@@ -786,6 +837,11 @@ class Database(super.e) extends _$Database {
         }
       }
     }
-    return (firstId: firstId, added: added, kept: kept);
+    return (
+      firstId: firstId,
+      added: added,
+      kept: kept,
+      targetModeConflict: targetModeConflict,
+    );
   }
 }

@@ -77,6 +77,8 @@
   "restoreExplanation": "合并会保留现有数据并补充缺失条目。替换会使用完整备份覆盖所有投资组合，或使用旧版备份覆盖当前投资组合。",
   "backupRestored": "备份已恢复",
   "invalidBackup": "此文件不是有效的 Cash Balancer 备份。",
+  "legacyBackupSettings": "此备份是在支持保存再平衡设置之前创建的。恢复时，没有设置的投资组合将沿用当前投资组合的设置。",
+  "backupTargetModeConflict": "此备份对一个现有投资组合使用了不同的目标模式。合并会改变导入目标的含义。替换可恢复原始设置。",
   "sampleStocks": "股票",
   "sampleCrypto": "加密货币",
   "sampleCash": "现金",

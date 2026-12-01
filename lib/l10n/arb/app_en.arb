@@ -105,6 +105,8 @@
   "restoreExplanation": "Merge keeps existing data and adds missing entries. Replace overwrites all portfolios for a full backup, or the active portfolio for an older backup.",
   "backupRestored": "Backup restored",
   "invalidBackup": "This file isn't a valid Cash Balancer backup.",
+  "legacyBackupSettings": "This backup predates saved rebalance settings. Restored portfolios without settings inherit them from the active portfolio.",
+  "backupTargetModeConflict": "This backup uses a different target mode for an existing portfolio. Merge would change the meaning of imported targets. Replace can restore the original settings.",
   "sampleStocks": "Stocks",
   "sampleCrypto": "Crypto",
   "sampleCash": "Cash",

@@ -248,6 +248,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get invalidBackup => '此文件不是有效的 Cash Balancer 备份。';
 
   @override
+  String get legacyBackupSettings =>
+      '此备份是在支持保存再平衡设置之前创建的。恢复时，没有设置的投资组合将沿用当前投资组合的设置。';
+
+  @override
+  String get backupTargetModeConflict =>
+      '此备份对一个现有投资组合使用了不同的目标模式。合并会改变导入目标的含义。替换可恢复原始设置。';
+
+  @override
   String get sampleStocks => '股票';
 
   @override

@@ -77,6 +77,8 @@
   "restoreExplanation": "Combinar conserva los datos y añade las entradas que faltan. Reemplazar sobrescribe todas las carteras con una copia completa, o solo la activa con una copia antigua.",
   "backupRestored": "Copia restaurada",
   "invalidBackup": "El archivo no es una copia válida de Cash Balancer.",
+  "legacyBackupSettings": "Esta copia es anterior al guardado de los ajustes de rebalanceo. Las carteras restauradas sin ajustes heredan los de la cartera activa.",
+  "backupTargetModeConflict": "Esta copia usa un modo de objetivos distinto para una cartera existente. Combinar cambiaría el significado de los objetivos importados. Reemplazar permite restaurar los ajustes originales.",
   "sampleStocks": "Acciones",
   "sampleCrypto": "Criptomonedas",
   "sampleCash": "Efectivo",

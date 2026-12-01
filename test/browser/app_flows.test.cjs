@@ -225,6 +225,54 @@ const balance = (name, price, targetPercent) => ({
   name, price, targetPercent, quantity: 1, isBalance: true,
 });
 
+test('converting a holding to a cash balance preserves its value', t => withApp(t, async page => {
+  await button(page, 'Load sample portfolio').click();
+  await total(page, /10,460/).waitFor();
+  await page.getByRole('button', {name: /^AAPL/}).click();
+  const toggle = page.getByRole('switch', {name: /Track as a cash balance/});
+  await toggle.click();
+  assert.equal(await page.getByRole('textbox', {name: 'Balance', exact: true}).inputValue(), '1760');
+  await toggle.click();
+  assert.equal(await page.getByRole('textbox', {name: 'Unit price', exact: true}).inputValue(), '220');
+  await toggle.click();
+  await button(page, 'Save').click();
+  await total(page, /10,460/).waitFor();
+  await settings(page);
+  const {items} = JSON.parse(await download(page)).portfolios[0].wallets.find(wallet => wallet.name === 'Stocks');
+  const aapl = items.find(item => item.name === 'AAPL');
+  assert.equal(aapl.price, 1760);
+  assert.equal(aapl.quantity, 1);
+  assert.equal(aapl.isBalance, true);
+}));
+
+test('a full backup restores the target basis and trade recommendations on a fresh profile', t => withApp(t, async page => {
+  await settings(page);
+  const mode = page.getByRole('switch', {name: /Targets per wallet/});
+  await mode.click();
+  await page.getByRole('switch', {name: /Targets per wallet/, checked: true}).waitFor();
+  await button(page, 'Back').click();
+  await button(page, 'Load sample portfolio').click();
+  await total(page, /10,460/).waitFor();
+  await button(page, 'Invest & Rebalance').click();
+  const trade = page.getByRole('button', {name: /S&P 500 ETF.*Sell.*434\.40/});
+  await trade.waitFor();
+  await button(page, 'Back').click();
+  await settings(page);
+  const backup = await download(page);
+
+  await withApp(t, async fresh => {
+    await settings(fresh);
+    await selectBackup(fresh, backup);
+    await button(fresh, 'Replace').click();
+    await fresh.getByText('Backup restored').first().waitFor({state: 'attached'});
+    await fresh.getByRole('switch', {name: /Targets per wallet/, checked: true}).waitFor();
+    await button(fresh, 'Back').click();
+    await total(fresh, /10,460/).waitFor();
+    await button(fresh, 'Invest & Rebalance').click();
+    await fresh.getByRole('button', {name: /S&P 500 ETF.*Sell.*434\.40/}).waitFor();
+  });
+}));
+
 test('portfolio and calculator show the same zero-deposit wallet-relative trades', t => withApp(t, async page => {
   await restoreHoldings(page, [
     {name: 'West', colorName: 'sky', targetPercent: 50, items: [balance('First asset', 80, 100)]},

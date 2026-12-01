@@ -202,6 +202,8 @@ class const HomeHero(
                   ],
                 ),
             ],
+            collapseDetails:
+                MediaQuery.sizeOf(context).width < PortfolioSplitView._wide,
           ),
         ],
         if (hasItems) ...[

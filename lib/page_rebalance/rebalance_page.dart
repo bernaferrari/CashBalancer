@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:beamer/beamer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rx_shared_preferences/rx_shared_preferences.dart';
 
 import '../app/theme.dart';
 import '../blocs/data_bloc.dart';
@@ -44,7 +43,6 @@ class _RebalancePageState extends State<RebalancePage> {
         final l = context.ledger;
         final currency = state.settings.currencySymbol;
         final buyOnly = state.settings.buyOnly;
-        final rxPrefs = RxSharedPreferences.getInstance();
 
         final parsedDeposit = double.tryParse(_amountController.text);
         final explicitDeposit =
@@ -104,7 +102,7 @@ class _RebalancePageState extends State<RebalancePage> {
           if (invalidTrade) context.l10n.tradeRequiresPrice,
         ];
 
-        final rows = [
+        final rows = <_AllocationTile>[
           if (!byItem)
             for (final wallet in targetedWallets)
               _AllocationTile(
@@ -140,6 +138,15 @@ class _RebalancePageState extends State<RebalancePage> {
                     Beamer.of(context)
                         .beamToNamed('/rebalance/editItem/${item.id}'),
               ),
+        ];
+        rows.sort((a, b) {
+          final amount = b.delta.abs().compareTo(a.delta.abs());
+          return amount != 0 ? amount : a.name.compareTo(b.name);
+        });
+        final tradeSections = [
+          (context.l10n.buy, rows.where((row) => row.delta > 0).toList()),
+          (context.l10n.sell, rows.where((row) => row.delta < 0).toList()),
+          (context.l10n.hold, rows.where((row) => row.delta == 0).toList()),
         ];
 
         return DialogScreenBase(
@@ -221,7 +228,22 @@ class _RebalancePageState extends State<RebalancePage> {
                     ),
                     value: buyOnly,
                     onChanged: (val) async {
-                      await rxPrefs.setBool('buyOnly', val);
+                      try {
+                        await context
+                            .read<DataCubit>()
+                            .db
+                            .setPortfolioRebalanceSettings(
+                              state.userId,
+                              buyOnly: val,
+                            );
+                      } catch (_) {
+                        if (context.mounted) {
+                          showErrorSnackbar(
+                            context,
+                            context.l10n.operationFailed,
+                          );
+                        }
+                      }
                     },
                   ),
                   _Reveal(
@@ -257,9 +279,19 @@ class _RebalancePageState extends State<RebalancePage> {
                       ?.copyWith(color: l.muted),
                 ),
               )
-            else ...[
-              SegmentedColumn(children: rows),
-            ],
+            else
+              for (final (label, trades) in tradeSections)
+                if (trades.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SectionLabel(label),
+                        SegmentedColumn(children: trades),
+                      ],
+                    ),
+                  ),
             for (final notice in notices)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -336,7 +368,14 @@ class _RebalancePageState extends State<RebalancePage> {
               children: [
                 Text(context.l10n.reviewTradeChanges),
                 _PlanTotals(plan: plan, currency: currency),
-                for (final entry in changes.entries)
+                for (final entry
+                    in changes.entries.toList()..sort((a, b) {
+                      final aDelta = plan.deltas[a.key.id]!;
+                      final bDelta = plan.deltas[b.key.id]!;
+                      final direction = bDelta.sign.compareTo(aDelta.sign);
+                      if (direction != 0) return direction;
+                      return bDelta.abs().compareTo(aDelta.abs());
+                    }))
                   _ReviewedTrade(
                     before: entry.key,
                     after: entry.value!,
@@ -370,6 +409,10 @@ class _RebalancePageState extends State<RebalancePage> {
         state.allItems,
         plan.deltas,
         expectedWallets: state.walletsMap.values,
+        expectedMode: (
+          relativeTarget: state.settings.relativeTarget,
+          buyOnly: state.settings.buyOnly,
+        ),
       );
       if (mounted) {
         showUndo(

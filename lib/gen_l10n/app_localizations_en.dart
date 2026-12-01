@@ -255,6 +255,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidBackup => 'This file isn\'t a valid Cash Balancer backup.';
 
   @override
+  String get legacyBackupSettings =>
+      'This backup predates saved rebalance settings. Restored portfolios without settings inherit them from the active portfolio.';
+
+  @override
+  String get backupTargetModeConflict =>
+      'This backup uses a different target mode for an existing portfolio. Merge would change the meaning of imported targets. Replace can restore the original settings.';
+
+  @override
   String get sampleStocks => 'Stocks';
 
   @override

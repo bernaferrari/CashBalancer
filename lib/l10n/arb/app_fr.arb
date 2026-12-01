@@ -77,6 +77,8 @@
   "restoreExplanation": "Fusionner conserve les données et ajoute les entrées manquantes. Remplacer écrase tous les portefeuilles lors d’une restauration complète, ou le portefeuille actif pour une ancienne sauvegarde.",
   "backupRestored": "Sauvegarde restaurée",
   "invalidBackup": "Ce fichier n’est pas une sauvegarde Cash Balancer valide.",
+  "legacyBackupSettings": "Cette sauvegarde est antérieure à l’enregistrement des réglages de rééquilibrage. Les portefeuilles restaurés sans réglages héritent de ceux du portefeuille actif.",
+  "backupTargetModeConflict": "Cette sauvegarde utilise un autre mode de calcul des objectifs pour un portefeuille existant. La fusion modifierait le sens des objectifs importés. Le remplacement permet de restaurer les réglages d’origine.",
   "sampleStocks": "Actions",
   "sampleCrypto": "Cryptomonnaies",
   "sampleCash": "Liquidités",

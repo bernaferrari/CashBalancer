@@ -214,6 +214,7 @@ typedef AllocationSeries = ({
 class const AllocationBars(
   final List<String> labels,
   final List<AllocationSeries> series, {
+  final bool collapseDetails = false,
   super.key,
 }) extends StatelessWidget {
   @override
@@ -227,6 +228,57 @@ class const AllocationBars(
     ];
     String percent(double value) => formatPercent(value, locale);
 
+    final table = Table(
+      columnWidths: const {0: FlexColumnWidth(2)},
+      defaultColumnWidth: const FlexColumnWidth(),
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: [
+        TableRow(
+          children: [
+            const SizedBox(),
+            for (final label in labels)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8, top: 4),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.end,
+                  style: theme.labelSmall?.copyWith(color: l.muted),
+                ),
+              ),
+          ],
+        ),
+        for (final entry in entries)
+          TableRow(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  spacing: 7,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: entry.color,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                      child: const SizedBox.square(dimension: 8),
+                    ),
+                    Expanded(child: Text(entry.name, style: theme.bodySmall)),
+                  ],
+                ),
+              ),
+              for (final share in entry.shares)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child: Text(
+                    percent(share),
+                    textAlign: TextAlign.end,
+                    style: figures(12, color: l.muted),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -261,62 +313,24 @@ class const AllocationBars(
             ),
           ),
         if (entries.isNotEmpty)
-          Table(
-            columnWidths: const {0: FlexColumnWidth(2)},
-            defaultColumnWidth: const FlexColumnWidth(),
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            children: [
-              TableRow(
-                children: [
-                  const SizedBox(),
-                  for (final label in labels)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: 8,
-                        top: 4,
-                      ),
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.end,
-                        style: theme.labelSmall?.copyWith(color: l.muted),
-                      ),
-                    ),
-                ],
+          if (collapseDetails)
+            ExpansionTile(
+              title: Text(
+                context.l10n.allocationComparison,
+                style: theme.bodySmall,
               ),
-              for (final entry in entries)
-                TableRow(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        spacing: 7,
-                        children: [
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: entry.color,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                            child: const SizedBox.square(dimension: 8),
-                          ),
-                          Expanded(
-                            child: Text(entry.name, style: theme.bodySmall),
-                          ),
-                        ],
-                      ),
-                    ),
-                    for (final share in entry.shares)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(start: 8),
-                        child: Text(
-                          percent(share),
-                          textAlign: TextAlign.end,
-                          style: figures(12, color: l.muted),
-                        ),
-                      ),
-                  ],
-                ),
-            ],
-          ),
+              tilePadding: EdgeInsets.zero,
+              minTileHeight: 44,
+              shape: const Border(),
+              collapsedShape: const Border(),
+              internalAddSemanticForOnTap: true,
+              expansionAnimationStyle: MediaQuery.disableAnimationsOf(context)
+                  ? AnimationStyle.noAnimation
+                  : null,
+              children: [table],
+            )
+          else
+            table,
       ],
     );
   }

@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../util/error_handler.dart';
 
 import 'package:cash_balancer/blocs/data_bloc.dart';
+import 'package:cash_balancer/database/backup.dart';
 import 'package:cash_balancer/database/data.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -72,14 +73,21 @@ class const SettingsPage({super.key}) extends StatelessWidget {
                   title: context.l10n.relativeTarget,
                   subtitle: context.l10n.targetSettings,
                   value: state.settings.relativeTarget,
-                  onChanged: (value) =>
-                      rxPrefs.setBool("relativeTarget", value),
+                  onChanged: (value) => _saveRebalanceSettings(
+                    context,
+                    state.userId,
+                    relativeTarget: value,
+                  ),
                 ),
                 _SwitchRow(
                   title: context.l10n.buyOnlyRebalance,
                   subtitle: context.l10n.buyOnlyRebalanceSubtitle,
                   value: state.settings.buyOnly,
-                  onChanged: (value) => rxPrefs.setBool("buyOnly", value),
+                  onChanged: (value) => _saveRebalanceSettings(
+                    context,
+                    state.userId,
+                    buyOnly: value,
+                  ),
                 ),
               ],
             ),
@@ -321,6 +329,25 @@ class const _LanguageDialog({required final String? currentLanguageCode})
   }
 }
 
+Future<void> _saveRebalanceSettings(
+  BuildContext context,
+  int id, {
+  bool? relativeTarget,
+  bool? buyOnly,
+}) async {
+  try {
+    await context.read<DataCubit>().db.setPortfolioRebalanceSettings(
+      id,
+      relativeTarget: relativeTarget,
+      buyOnly: buyOnly,
+    );
+  } catch (_) {
+    if (context.mounted) {
+      showErrorSnackbar(context, context.l10n.operationFailed);
+    }
+  }
+}
+
 Future<void> _export(BuildContext context) async {
   try {
     final backup = await context.read<DataCubit>().db.exportBackup();
@@ -401,8 +428,13 @@ Future<void> _import(BuildContext context, int userId) async {
         title: Text(context.l10n.importBackup),
         scrollable: true,
         content: Text(
-          '${context.l10n.restoreExplanation}\n\n'
-          '${context.l10n.mergePreview(preview.added, preview.kept)}',
+          [
+            context.l10n.restoreExplanation,
+            context.l10n.mergePreview(preview.added, preview.kept),
+            if (preview.legacy) context.l10n.legacyBackupSettings,
+            if (preview.targetModeConflict)
+              context.l10n.backupTargetModeConflict,
+          ].join('\n\n'),
         ),
         actions: [
           TextButton(
@@ -414,7 +446,9 @@ Future<void> _import(BuildContext context, int userId) async {
             child: Text(context.l10n.replace),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: preview.targetModeConflict
+                ? null
+                : () => Navigator.pop(context, false),
             child: Text(context.l10n.merge),
           ),
         ],
@@ -430,6 +464,10 @@ Future<void> _import(BuildContext context, int userId) async {
     if (context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l10n.backupRestored)));
+    }
+  } on BackupTargetModeConflict {
+    if (context.mounted) {
+      showErrorSnackbar(context, context.l10n.backupTargetModeConflict);
     }
   } on FormatException {
     if (context.mounted) showErrorSnackbar(context, context.l10n.invalidBackup);

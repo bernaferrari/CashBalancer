@@ -19,6 +19,36 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _relativeTargetMeta = const VerificationMeta(
+    'relativeTarget',
+  );
+  @override
+  late final GeneratedColumn<bool> relativeTarget = GeneratedColumn<bool>(
+    'relative_target',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("relative_target" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _buyOnlyMeta = const VerificationMeta(
+    'buyOnly',
+  );
+  @override
+  late final GeneratedColumn<bool> buyOnly = GeneratedColumn<bool>(
+    'buy_only',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("buy_only" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -54,7 +84,14 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [currencySymbol, id, backupId, name];
+  List<GeneratedColumn> get $columns => [
+    currencySymbol,
+    relativeTarget,
+    buyOnly,
+    id,
+    backupId,
+    name,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -74,6 +111,21 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
           data['currency_symbol']!,
           _currencySymbolMeta,
         ),
+      );
+    }
+    if (data.containsKey('relative_target')) {
+      context.handle(
+        _relativeTargetMeta,
+        relativeTarget.isAcceptableOrUnknown(
+          data['relative_target']!,
+          _relativeTargetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('buy_only')) {
+      context.handle(
+        _buyOnlyMeta,
+        buyOnly.isAcceptableOrUnknown(data['buy_only']!, _buyOnlyMeta),
       );
     }
     if (data.containsKey('id')) {
@@ -106,6 +158,14 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
         DriftSqlType.string,
         data['${effectivePrefix}currency_symbol'],
       ),
+      relativeTarget: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}relative_target'],
+      )!,
+      buyOnly: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}buy_only'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -129,11 +189,15 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
 
 class User extends DataClass implements Insertable<User> {
   final String? currencySymbol;
+  final bool relativeTarget;
+  final bool buyOnly;
   final int id;
   final String? backupId;
   final String name;
   const User({
     this.currencySymbol,
+    required this.relativeTarget,
+    required this.buyOnly,
     required this.id,
     this.backupId,
     required this.name,
@@ -144,6 +208,8 @@ class User extends DataClass implements Insertable<User> {
     if (!nullToAbsent || currencySymbol != null) {
       map['currency_symbol'] = Variable<String>(currencySymbol);
     }
+    map['relative_target'] = Variable<bool>(relativeTarget);
+    map['buy_only'] = Variable<bool>(buyOnly);
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || backupId != null) {
       map['backup_id'] = Variable<String>(backupId);
@@ -157,6 +223,8 @@ class User extends DataClass implements Insertable<User> {
       currencySymbol: currencySymbol == null && nullToAbsent
           ? const Value.absent()
           : Value(currencySymbol),
+      relativeTarget: Value(relativeTarget),
+      buyOnly: Value(buyOnly),
       id: Value(id),
       backupId: backupId == null && nullToAbsent
           ? const Value.absent()
@@ -172,6 +240,8 @@ class User extends DataClass implements Insertable<User> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return User(
       currencySymbol: serializer.fromJson<String?>(json['currencySymbol']),
+      relativeTarget: serializer.fromJson<bool>(json['relativeTarget']),
+      buyOnly: serializer.fromJson<bool>(json['buyOnly']),
       id: serializer.fromJson<int>(json['id']),
       backupId: serializer.fromJson<String?>(json['backupId']),
       name: serializer.fromJson<String>(json['name']),
@@ -182,6 +252,8 @@ class User extends DataClass implements Insertable<User> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'currencySymbol': serializer.toJson<String?>(currencySymbol),
+      'relativeTarget': serializer.toJson<bool>(relativeTarget),
+      'buyOnly': serializer.toJson<bool>(buyOnly),
       'id': serializer.toJson<int>(id),
       'backupId': serializer.toJson<String?>(backupId),
       'name': serializer.toJson<String>(name),
@@ -190,6 +262,8 @@ class User extends DataClass implements Insertable<User> {
 
   User copyWith({
     Value<String?> currencySymbol = const Value.absent(),
+    bool? relativeTarget,
+    bool? buyOnly,
     int? id,
     Value<String?> backupId = const Value.absent(),
     String? name,
@@ -197,6 +271,8 @@ class User extends DataClass implements Insertable<User> {
     currencySymbol: currencySymbol.present
         ? currencySymbol.value
         : this.currencySymbol,
+    relativeTarget: relativeTarget ?? this.relativeTarget,
+    buyOnly: buyOnly ?? this.buyOnly,
     id: id ?? this.id,
     backupId: backupId.present ? backupId.value : this.backupId,
     name: name ?? this.name,
@@ -206,6 +282,10 @@ class User extends DataClass implements Insertable<User> {
       currencySymbol: data.currencySymbol.present
           ? data.currencySymbol.value
           : this.currencySymbol,
+      relativeTarget: data.relativeTarget.present
+          ? data.relativeTarget.value
+          : this.relativeTarget,
+      buyOnly: data.buyOnly.present ? data.buyOnly.value : this.buyOnly,
       id: data.id.present ? data.id.value : this.id,
       backupId: data.backupId.present ? data.backupId.value : this.backupId,
       name: data.name.present ? data.name.value : this.name,
@@ -216,6 +296,8 @@ class User extends DataClass implements Insertable<User> {
   String toString() {
     return (StringBuffer('User(')
           ..write('currencySymbol: $currencySymbol, ')
+          ..write('relativeTarget: $relativeTarget, ')
+          ..write('buyOnly: $buyOnly, ')
           ..write('id: $id, ')
           ..write('backupId: $backupId, ')
           ..write('name: $name')
@@ -224,12 +306,15 @@ class User extends DataClass implements Insertable<User> {
   }
 
   @override
-  int get hashCode => Object.hash(currencySymbol, id, backupId, name);
+  int get hashCode =>
+      Object.hash(currencySymbol, relativeTarget, buyOnly, id, backupId, name);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is User &&
           other.currencySymbol == this.currencySymbol &&
+          other.relativeTarget == this.relativeTarget &&
+          other.buyOnly == this.buyOnly &&
           other.id == this.id &&
           other.backupId == this.backupId &&
           other.name == this.name);
@@ -237,29 +322,39 @@ class User extends DataClass implements Insertable<User> {
 
 class UsersCompanion extends UpdateCompanion<User> {
   final Value<String?> currencySymbol;
+  final Value<bool> relativeTarget;
+  final Value<bool> buyOnly;
   final Value<int> id;
   final Value<String?> backupId;
   final Value<String> name;
   const UsersCompanion({
     this.currencySymbol = const Value.absent(),
+    this.relativeTarget = const Value.absent(),
+    this.buyOnly = const Value.absent(),
     this.id = const Value.absent(),
     this.backupId = const Value.absent(),
     this.name = const Value.absent(),
   });
   UsersCompanion.insert({
     this.currencySymbol = const Value.absent(),
+    this.relativeTarget = const Value.absent(),
+    this.buyOnly = const Value.absent(),
     this.id = const Value.absent(),
     this.backupId = const Value.absent(),
     required String name,
   }) : name = Value(name);
   static Insertable<User> custom({
     Expression<String>? currencySymbol,
+    Expression<bool>? relativeTarget,
+    Expression<bool>? buyOnly,
     Expression<int>? id,
     Expression<String>? backupId,
     Expression<String>? name,
   }) {
     return RawValuesInsertable({
       if (currencySymbol != null) 'currency_symbol': currencySymbol,
+      if (relativeTarget != null) 'relative_target': relativeTarget,
+      if (buyOnly != null) 'buy_only': buyOnly,
       if (id != null) 'id': id,
       if (backupId != null) 'backup_id': backupId,
       if (name != null) 'name': name,
@@ -268,12 +363,16 @@ class UsersCompanion extends UpdateCompanion<User> {
 
   UsersCompanion copyWith({
     Value<String?>? currencySymbol,
+    Value<bool>? relativeTarget,
+    Value<bool>? buyOnly,
     Value<int>? id,
     Value<String?>? backupId,
     Value<String>? name,
   }) {
     return UsersCompanion(
       currencySymbol: currencySymbol ?? this.currencySymbol,
+      relativeTarget: relativeTarget ?? this.relativeTarget,
+      buyOnly: buyOnly ?? this.buyOnly,
       id: id ?? this.id,
       backupId: backupId ?? this.backupId,
       name: name ?? this.name,
@@ -285,6 +384,12 @@ class UsersCompanion extends UpdateCompanion<User> {
     final map = <String, Expression>{};
     if (currencySymbol.present) {
       map['currency_symbol'] = Variable<String>(currencySymbol.value);
+    }
+    if (relativeTarget.present) {
+      map['relative_target'] = Variable<bool>(relativeTarget.value);
+    }
+    if (buyOnly.present) {
+      map['buy_only'] = Variable<bool>(buyOnly.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -302,6 +407,8 @@ class UsersCompanion extends UpdateCompanion<User> {
   String toString() {
     return (StringBuffer('UsersCompanion(')
           ..write('currencySymbol: $currencySymbol, ')
+          ..write('relativeTarget: $relativeTarget, ')
+          ..write('buyOnly: $buyOnly, ')
           ..write('id: $id, ')
           ..write('backupId: $backupId, ')
           ..write('name: $name')
@@ -1286,12 +1393,16 @@ abstract class _$Database extends GeneratedDatabase {
 
 typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
   Value<String?> currencySymbol,
+  Value<bool> relativeTarget,
+  Value<bool> buyOnly,
   Value<int> id,
   Value<String?> backupId,
   required String name,
 });
 typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
   Value<String?> currencySymbol,
+  Value<bool> relativeTarget,
+  Value<bool> buyOnly,
   Value<int> id,
   Value<String?> backupId,
   Value<String> name,
@@ -1307,6 +1418,16 @@ class $$UsersTableFilterComposer extends Composer<_$Database, $UsersTable> {
   });
   ColumnFilters<String> get currencySymbol => $composableBuilder(
     column: $table.currencySymbol,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get relativeTarget => $composableBuilder(
+    column: $table.relativeTarget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get buyOnly => $composableBuilder(
+    column: $table.buyOnly,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1339,6 +1460,16 @@ class $$UsersTableOrderingComposer extends Composer<_$Database, $UsersTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get relativeTarget => $composableBuilder(
+    column: $table.relativeTarget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get buyOnly => $composableBuilder(
+    column: $table.buyOnly,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -1367,6 +1498,14 @@ class $$UsersTableAnnotationComposer extends Composer<_$Database, $UsersTable> {
     column: $table.currencySymbol,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get relativeTarget => $composableBuilder(
+    column: $table.relativeTarget,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get buyOnly =>
+      $composableBuilder(column: $table.buyOnly, builder: (column) => column);
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -1407,11 +1546,15 @@ class $$UsersTableTableManager
           updateCompanionCallback:
               ({
                 Value<String?> currencySymbol = const Value.absent(),
+                Value<bool> relativeTarget = const Value.absent(),
+                Value<bool> buyOnly = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String?> backupId = const Value.absent(),
                 Value<String> name = const Value.absent(),
               }) => UsersCompanion(
                 currencySymbol: currencySymbol,
+                relativeTarget: relativeTarget,
+                buyOnly: buyOnly,
                 id: id,
                 backupId: backupId,
                 name: name,
@@ -1419,11 +1562,15 @@ class $$UsersTableTableManager
           createCompanionCallback:
               ({
                 Value<String?> currencySymbol = const Value.absent(),
+                Value<bool> relativeTarget = const Value.absent(),
+                Value<bool> buyOnly = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String?> backupId = const Value.absent(),
                 required String name,
               }) => UsersCompanion.insert(
                 currencySymbol: currencySymbol,
+                relativeTarget: relativeTarget,
+                buyOnly: buyOnly,
                 id: id,
                 backupId: backupId,
                 name: name,

@@ -1,4 +1,5 @@
 import 'package:cash_balancer/database/database.dart';
+import 'package:cash_balancer/database/backup.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -219,7 +220,12 @@ void main() {
     await db.editWallet(wallet.copyWith(name: 'Renamed'));
     await db.updatePrice(asset.id, 42);
     final preview = await db.previewBackupMerge(user, backup);
-    expect(preview, (added: 0, kept: 9));
+    expect(preview, (
+      added: 0,
+      kept: 9,
+      legacy: false,
+      targetModeConflict: false,
+    ));
     await db.importPortfolioJson(user, backup);
     expect(await db.select(db.wallets).get(), hasLength(3));
     expect(await db.select(db.items).get(), hasLength(5));
@@ -234,11 +240,75 @@ void main() {
       final backup = await db.exportPortfolioJson(user);
       final asset = (await db.select(db.items).get()).first;
       await db.updatePrice(asset.id, 42);
-      expect(await db.previewBackupMerge(user, backup), (added: 0, kept: 8));
+      expect(await db.previewBackupMerge(user, backup), (
+        added: 0,
+        kept: 8,
+        legacy: true,
+        targetModeConflict: false,
+      ));
       await db.importPortfolioJson(user, backup);
       expect(await db.select(db.wallets).get(), hasLength(3));
       expect(await db.select(db.items).get(), hasLength(5));
       expect((await db.getItemFromId(asset.id))!.price, 42);
     },
   );
+
+  test(
+    'a full backup keeps different rebalance settings per portfolio',
+    () async {
+      final user = await db.getDefaultUser();
+      await db.setPortfolioRebalanceSettings(
+        user,
+        relativeTarget: true,
+        buyOnly: true,
+      );
+      await db.seedSamplePortfolio(user, relative: true);
+      final second = await db.createUser('Other');
+      await db.seedSamplePortfolio(second);
+      final before = await db.watchWallets(user).first;
+      final backup = await db.exportBackup();
+
+      final restored = Database(NativeDatabase.memory());
+      addTearDown(restored.close);
+      final destination = await restored.getDefaultUser();
+      final first = await restored.importPortfolioJson(
+        destination,
+        backup,
+        replace: true,
+      );
+      final after = await restored.watchWallets(first).first;
+      expect(after.settings.relativeTarget, isTrue);
+      expect(after.settings.buyOnly, isTrue);
+      expect(
+        after.rebalance(100).deltas.values,
+        orderedEquals(before.rebalance(100).deltas.values),
+      );
+      final other = after.portfolios.singleWhere(
+        (portfolio) => portfolio.name == 'Other',
+      );
+      expect(other.relativeTarget, isFalse);
+      expect(other.buyOnly, isFalse);
+    },
+  );
+
+  test('merging new targets with a different basis is atomic', () async {
+    final user = await db.getDefaultUser();
+    await db.seedSamplePortfolio(user, relative: true);
+    await db.setPortfolioRebalanceSettings(user, relativeTarget: true);
+    final backup = await db.exportBackup();
+    final item = (await db.select(db.items).get()).first;
+    await db.deleteItem(item);
+    await db.setPortfolioRebalanceSettings(user, relativeTarget: false);
+    final before = await db.exportBackup();
+
+    expect(
+      (await db.previewBackupMerge(user, backup)).targetModeConflict,
+      isTrue,
+    );
+    await expectLater(
+      db.importPortfolioJson(user, backup),
+      throwsA(isA<BackupTargetModeConflict>()),
+    );
+    expect(await db.exportBackup(), before);
+  });
 }

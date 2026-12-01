@@ -250,6 +250,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get invalidBackup => '올바른 Cash Balancer 백업 파일이 아닙니다.';
 
   @override
+  String get legacyBackupSettings =>
+      '이 백업에는 리밸런싱 설정이 저장되어 있지 않습니다. 설정이 없는 복원된 포트폴리오에는 현재 포트폴리오의 설정이 적용됩니다.';
+
+  @override
+  String get backupTargetModeConflict =>
+      '이 백업은 기존 포트폴리오의 목표 모드와 다른 모드를 사용합니다. 병합하면 가져온 목표의 의미가 달라집니다. 교체하면 원래 설정을 복원할 수 있습니다.';
+
+  @override
   String get sampleStocks => '주식';
 
   @override

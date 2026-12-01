@@ -86,6 +86,8 @@
   "restoreExplanation": "Mesclar mantém os dados e adiciona os registros que faltam. Substituir sobrescreve todos os portfólios em um backup completo, ou apenas o ativo em um backup antigo.",
   "backupRestored": "Backup restaurado",
   "invalidBackup": "Este arquivo não é um backup válido do Cash Balancer.",
+  "legacyBackupSettings": "Este backup é anterior ao salvamento das configurações de rebalanceamento. Portfólios restaurados sem configurações usam as do portfólio ativo.",
+  "backupTargetModeConflict": "Este backup usa um modo de metas diferente para um portfólio existente. Mesclar mudaria o significado das metas importadas. Substituir permite restaurar as configurações originais.",
   "sampleStocks": "Ações",
   "sampleCrypto": "Cripto",
   "sampleCash": "Dinheiro",

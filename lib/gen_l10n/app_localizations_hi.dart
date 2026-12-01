@@ -256,6 +256,14 @@ class AppLocalizationsHi extends AppLocalizations {
   String get invalidBackup => 'यह Cash Balancer की मान्य बैकअप फ़ाइल नहीं है।';
 
   @override
+  String get legacyBackupSettings =>
+      'यह बैकअप रीबैलेंसिंग सेटिंग सेव करने की सुविधा से पहले का है। जिन पोर्टफ़ोलियो की सेटिंग बैकअप में नहीं है, वे सक्रिय पोर्टफ़ोलियो की सेटिंग इस्तेमाल करेंगे।';
+
+  @override
+  String get backupTargetModeConflict =>
+      'इस बैकअप में किसी मौजूदा पोर्टफ़ोलियो के लिए अलग लक्ष्य मोड है। मर्ज करने से इंपोर्ट किए गए लक्ष्यों का अर्थ बदल जाएगा। बदलने का विकल्प मूल सेटिंग बहाल कर सकता है।';
+
+  @override
   String get sampleStocks => 'शेयर';
 
   @override

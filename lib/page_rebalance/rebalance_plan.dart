@@ -73,12 +73,25 @@ double? minimumBuyOnlyCash(Iterable<Holding> holdings, double total) {
   if (targeted.isEmpty) return null;
   var required = total;
   var targetSum = 0.0;
+  final untargetedValue = holdings
+      .where((h) => h.target < 0)
+      .fold(0.0, (sum, h) => sum + h.value);
   for (final h in targeted) {
     targetSum += h.target;
     if (h.target == 0 && h.value > 0) return null;
     if (h.target > 0) required = math.max(required, h.value / (h.target / 100));
   }
   if (targetSum > 100 + targetTotalTolerance || !required.isFinite) return null;
+  // The untargeted holdings keep their value and must fill the untargeted share
+  // of the final portfolio. Cash that remains unallocated isn't part of it.
+  if (targetSum < 100 &&
+      (untargetedValue > 0 || !targetTotalIsComplete(targetSum))) {
+    final finalTotal = untargetedValue / ((100 - targetSum) / 100);
+    if (!finalTotal.isFinite || finalTotal < required - 0.000001) return null;
+    required = math.max(required, finalTotal);
+  } else if (untargetedValue > 0) {
+    return null;
+  }
   final cash = required - total;
   final plan = allocate(targeted, total: total, cash: cash, buyOnly: false);
   final cost = plan.values.fold(0.0, (a, b) => a + math.max(0, b));

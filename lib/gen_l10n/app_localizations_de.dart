@@ -260,6 +260,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Datei ist keine gültige Cash-Balancer-Sicherung.';
 
   @override
+  String get legacyBackupSettings =>
+      'Diese Sicherung stammt aus einer Zeit, in der die Neugewichtungseinstellungen noch nicht gespeichert wurden. Wiederhergestellte Portfolios ohne Einstellungen übernehmen die des aktiven Portfolios.';
+
+  @override
+  String get backupTargetModeConflict =>
+      'Diese Sicherung verwendet für ein bestehendes Portfolio einen anderen Zielmodus. Beim Zusammenführen würde sich die Bedeutung der importierten Ziele ändern. Durch Ersetzen lassen sich die ursprünglichen Einstellungen wiederherstellen.';
+
+  @override
   String get sampleStocks => 'Aktien';
 
   @override

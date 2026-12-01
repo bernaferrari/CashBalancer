@@ -5,10 +5,15 @@ import 'package:cash_balancer/database/database/mobile.dart'
     show copyLegacyDatabase;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3, OpenMode;
 
 void main() {
   test('copies a legacy desktop database, including WAL rows, without modifying it', () async {
+    SharedPreferences.setMockInitialValues({
+      'relativeTarget': true,
+      'buyOnly': true,
+    });
     final directory = await Directory.systemTemp.createTemp(
       'cash-balancer-test',
     );
@@ -33,10 +38,10 @@ void main() {
     }
     final upgraded = Database(NativeDatabase(target));
     try {
-      expect(
-        (await upgraded.select(upgraded.users).getSingle()).name,
-        'Desktop portfolio',
-      );
+      final portfolio = await upgraded.select(upgraded.users).getSingle();
+      expect(portfolio.name, 'Desktop portfolio');
+      expect(portfolio.relativeTarget, isTrue);
+      expect(portfolio.buyOnly, isTrue);
       expect((await upgraded.getItemFromId(1))!.quantity, 8);
     } finally {
       await upgraded.close();

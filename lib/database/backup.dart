@@ -6,6 +6,8 @@ typedef BackupPortfolio = ({
   String? id,
   String name,
   String? currency,
+  bool? relativeTarget,
+  bool? buyOnly,
   List<BackupWallet> wallets,
 });
 typedef BackupWallet = ({
@@ -32,6 +34,8 @@ String newBackupId() {
   ).join();
 }
 
+class const BackupTargetModeConflict() implements Exception {}
+
 Backup decodeBackup(String json) {
   final root = _object(jsonDecode(json));
   final version = root['version'];
@@ -39,13 +43,13 @@ Backup decodeBackup(String json) {
     1 => [
       {'name': '', 'wallets': root['wallets']},
     ],
-    2 || 3 => _list(root, 'portfolios'),
+    2 || 3 || 4 => _list(root, 'portfolios'),
     _ => throw const FormatException(),
   };
   if (rawPortfolios.isEmpty) throw const FormatException();
   final ids = <String>{};
   String? id(Map<String, dynamic> row) {
-    if (version != 3) return null;
+    if (version != 3 && version != 4) return null;
     final value = _string(row, 'id');
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(value) || !ids.add(value)) {
       throw const FormatException();
@@ -56,6 +60,11 @@ Backup decodeBackup(String json) {
   final portfolios = rawPortfolios.map((raw) {
     final portfolio = _object(raw);
     final currency = portfolio['currencySymbol'];
+    final relativeTarget = version == 4 ? portfolio['relativeTarget'] : null;
+    final buyOnly = version == 4 ? portfolio['buyOnly'] : null;
+    if (version == 4 && (relativeTarget is! bool || buyOnly is! bool)) {
+      throw const FormatException();
+    }
     if (currency != null && (currency is! String || currency.trim().isEmpty)) {
       throw const FormatException();
     }
@@ -63,6 +72,8 @@ Backup decodeBackup(String json) {
       id: id(portfolio),
       name: _string(portfolio, 'name', allowEmpty: true),
       currency: currency as String?,
+      relativeTarget: relativeTarget as bool?,
+      buyOnly: buyOnly as bool?,
       wallets: _list(portfolio, 'wallets').map((raw) {
         final wallet = _object(raw);
         return (
@@ -77,7 +88,7 @@ Backup decodeBackup(String json) {
             final type = item['isBalance'];
             if (!(quantity * price).isFinite ||
                 (type != null && type is! bool) ||
-                (version == 3 && type == null) ||
+                ((version == 3 || version == 4) && type == null) ||
                 (type == true && quantity != 1)) {
               throw const FormatException();
             }

@@ -19,7 +19,7 @@ class const QuickPriceButton(final ItemData item, {super.key})
         ? context.l10n.updateBalance
         : context.l10n.quickPrice,
     color: context.ledger.muted,
-    icon: const Icon(Icons.sell_outlined, size: 19),
+    icon: const Icon(Icons.edit_outlined, size: 19),
     onPressed: () => showDialog<void>(
       context: context,
       builder: (_) => Theme(

@@ -249,6 +249,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get invalidBackup => '有効なCash Balancerのバックアップではありません。';
 
   @override
+  String get legacyBackupSettings =>
+      'このバックアップにはリバランス設定が保存されていません。設定のない復元先ポートフォリオには、現在のポートフォリオの設定が使われます。';
+
+  @override
+  String get backupTargetModeConflict =>
+      'このバックアップでは、既存のポートフォリオに異なる目標設定モードが使われています。統合すると、読み込む目標の意味が変わります。置き換えれば、元の設定を復元できます。';
+
+  @override
   String get sampleStocks => '株式';
 
   @override

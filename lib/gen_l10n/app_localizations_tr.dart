@@ -257,6 +257,14 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu dosya geçerli bir Cash Balancer yedeği değil.';
 
   @override
+  String get legacyBackupSettings =>
+      'Bu yedek, yeniden dengeleme ayarları kaydedilmeye başlanmadan önce oluşturulmuş. Ayarı olmayan geri yüklenen portföyler etkin portföyün ayarlarını kullanır.';
+
+  @override
+  String get backupTargetModeConflict =>
+      'Bu yedek, mevcut bir portföy için farklı bir hedef modu kullanıyor. Birleştirme, içe aktarılan hedeflerin anlamını değiştirir. Değiştirme işlemi özgün ayarları geri yükleyebilir.';
+
+  @override
   String get sampleStocks => 'Hisseler';
 
   @override

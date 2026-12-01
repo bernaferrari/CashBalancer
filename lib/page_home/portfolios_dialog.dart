@@ -250,7 +250,7 @@ class _PortfoliosDialogState extends State<PortfoliosDialog> {
   Future<void> _saveRename(DataCubit cubit, User portfolio) async {
     final newName = _renameController.text.trim();
     if (newName.isNotEmpty) {
-      await cubit.db.editUser(portfolio.copyWith(name: newName));
+      await cubit.db.renameUser(portfolio.id, newName);
     }
     if (mounted) {
       setState(() => _editingPortfolioId = null);

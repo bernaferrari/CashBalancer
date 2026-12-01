@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -88,8 +88,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -97,9 +96,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -579,6 +576,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This file isn\'t a valid Cash Balancer backup.'**
   String get invalidBackup;
+
+  /// No description provided for @legacyBackupSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup predates saved rebalance settings. Restored portfolios without settings inherit them from the active portfolio.'**
+  String get legacyBackupSettings;
+
+  /// No description provided for @backupTargetModeConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup uses a different target mode for an existing portfolio. Merge would change the meaning of imported targets. Replace can restore the original settings.'**
+  String get backupTargetModeConflict;
 
   /// No description provided for @sampleStocks.
   ///

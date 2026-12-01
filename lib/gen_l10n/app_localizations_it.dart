@@ -258,6 +258,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il file non è un backup valido di Cash Balancer.';
 
   @override
+  String get legacyBackupSettings =>
+      'Questo backup precede il salvataggio delle impostazioni di ribilanciamento. I portafogli ripristinati senza impostazioni ereditano quelle del portafoglio attivo.';
+
+  @override
+  String get backupTargetModeConflict =>
+      'Questo backup usa una modalità di calcolo degli obiettivi diversa per un portafoglio esistente. L’unione cambierebbe il significato degli obiettivi importati. La sostituzione può ripristinare le impostazioni originali.';
+
+  @override
   String get sampleStocks => 'Azioni';
 
   @override

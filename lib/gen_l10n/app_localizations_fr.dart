@@ -260,6 +260,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce fichier n’est pas une sauvegarde Cash Balancer valide.';
 
   @override
+  String get legacyBackupSettings =>
+      'Cette sauvegarde est antérieure à l’enregistrement des réglages de rééquilibrage. Les portefeuilles restaurés sans réglages héritent de ceux du portefeuille actif.';
+
+  @override
+  String get backupTargetModeConflict =>
+      'Cette sauvegarde utilise un autre mode de calcul des objectifs pour un portefeuille existant. La fusion modifierait le sens des objectifs importés. Le remplacement permet de restaurer les réglages d’origine.';
+
+  @override
   String get sampleStocks => 'Actions';
 
   @override

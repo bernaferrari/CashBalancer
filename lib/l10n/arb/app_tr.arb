@@ -77,6 +77,8 @@
   "restoreExplanation": "Birleştirme mevcut verileri korur ve eksik kayıtları ekler. Değiştirme tam yedekte tüm portföylerin, eski yedekte etkin portföyün üzerine yazar.",
   "backupRestored": "Yedek geri yüklendi",
   "invalidBackup": "Bu dosya geçerli bir Cash Balancer yedeği değil.",
+  "legacyBackupSettings": "Bu yedek, yeniden dengeleme ayarları kaydedilmeye başlanmadan önce oluşturulmuş. Ayarı olmayan geri yüklenen portföyler etkin portföyün ayarlarını kullanır.",
+  "backupTargetModeConflict": "Bu yedek, mevcut bir portföy için farklı bir hedef modu kullanıyor. Birleştirme, içe aktarılan hedeflerin anlamını değiştirir. Değiştirme işlemi özgün ayarları geri yükleyebilir.",
   "sampleStocks": "Hisseler",
   "sampleCrypto": "Kripto",
   "sampleCash": "Nakit",

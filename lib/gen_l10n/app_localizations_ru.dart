@@ -257,6 +257,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Это недействительная резервная копия Cash Balancer.';
 
   @override
+  String get legacyBackupSettings =>
+      'Эта резервная копия создана до появления сохранения настроек ребалансировки. Восстановленные портфели без настроек наследуют их от активного портфеля.';
+
+  @override
+  String get backupTargetModeConflict =>
+      'В этой резервной копии для существующего портфеля выбран другой режим расчёта целей. При объединении изменится смысл импортированных целей. Замена позволяет восстановить исходные настройки.';
+
+  @override
   String get sampleStocks => 'Акции';
 
   @override

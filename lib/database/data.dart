@@ -112,10 +112,10 @@ class const SettingsData({
   final int themeMode = 0,
   final String? languageCode,
 }) {
-  SettingsData withCurrency(String? symbol) => SettingsData(
-    relativeTarget: relativeTarget,
-    buyOnly: buyOnly,
-    currencySymbol: symbol ?? currencySymbol,
+  SettingsData forPortfolio(User? portfolio) => SettingsData(
+    relativeTarget: portfolio?.relativeTarget ?? relativeTarget,
+    buyOnly: portfolio?.buyOnly ?? buyOnly,
+    currencySymbol: portfolio?.currencySymbol ?? currencySymbol,
     sortBy: sortBy,
     themeMode: themeMode,
     languageCode: languageCode,

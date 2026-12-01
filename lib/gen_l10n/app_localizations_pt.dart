@@ -257,6 +257,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Este arquivo não é um backup válido do Cash Balancer.';
 
   @override
+  String get legacyBackupSettings =>
+      'Este backup é anterior ao salvamento das configurações de rebalanceamento. Portfólios restaurados sem configurações usam as do portfólio ativo.';
+
+  @override
+  String get backupTargetModeConflict =>
+      'Este backup usa um modo de metas diferente para um portfólio existente. Mesclar mudaria o significado das metas importadas. Substituir permite restaurar as configurações originais.';
+
+  @override
   String get sampleStocks => 'Ações';
 
   @override

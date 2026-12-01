@@ -58,6 +58,28 @@ void main() {
     expect(minimumBuyOnlyCash(holdings, 200), isNull);
   });
 
+  test(
+    'minimum deposit accounts for the untargeted share of the portfolio',
+    () {
+      const holdings = [
+        (id: 1, value: 100.0, target: -1.0),
+        (id: 2, value: 0.0, target: 50.0),
+      ];
+      expect(minimumBuyOnlyCash(holdings, 100), 100);
+      expect(allocate(holdings, total: 100, cash: 100, buyOnly: true), {
+        2: 100,
+      });
+
+      const incomplete = [(id: 1, value: 100.0, target: 50.0)];
+      expect(minimumBuyOnlyCash(incomplete, 100), isNull);
+      const full = [
+        (id: 1, value: 100.0, target: -1.0),
+        (id: 2, value: 0.0, target: 100.0),
+      ];
+      expect(minimumBuyOnlyCash(full, 100), isNull);
+    },
+  );
+
   test('sub-cent sales and buys reconcile as a funded cent trade', () {
     const holdings = [
       (id: 1, value: 1.0, target: 33.2),

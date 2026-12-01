@@ -34,6 +34,7 @@ class const CRUDItemPage({
 class _CRUDItemPageState extends State<CRUDItemPage> {
   bool _saving = false;
   late bool _isBalance = widget.previousItem?.isBalance ?? false;
+  ({String unitPrice, String balance})? _lastCashConversion;
 
   late final TextEditingController nameEditingController =
       TextEditingController(text: widget.previousItem?.name);
@@ -169,10 +170,7 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
                 ),
               ),
               value: _isBalance,
-              onChanged: (value) {
-                setState(() => _isBalance = value);
-                onChanged();
-              },
+              onChanged: _saving ? null : _setBalanceMode,
             ),
           ),
           const SizedBox(height: 12),
@@ -187,6 +185,45 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
         ],
       ),
     );
+  }
+
+  void _setBalanceMode(bool isBalance) {
+    final amountText = moneyEditingController.text;
+    final amount = double.tryParse(amountText);
+    final quantityText = quantityEditingController.text;
+    final quantity = double.tryParse(quantityText.isEmpty ? '1' : quantityText);
+
+    if (isBalance) {
+      final balance = amount == null || quantity == null
+          ? null
+          : amount * quantity;
+      if (quantity == null ||
+          !quantity.isFinite ||
+          quantity < 0 ||
+          (amountText.isNotEmpty && (balance == null || !balance.isFinite))) {
+        _formKey.currentState!.validate();
+        return;
+      }
+      final balanceText = editableNumber(balance);
+      _lastCashConversion = (unitPrice: amountText, balance: balanceText);
+      moneyEditingController.text = balanceText;
+    } else if (_lastCashConversion case final previous?
+        when amountText == previous.balance) {
+      moneyEditingController.text = previous.unitPrice;
+    } else if (amount != null && amount.isFinite) {
+      final price = quantity != null && quantity > 0
+          ? amount / quantity
+          : amount;
+      if (quantity == null || quantity <= 0 || !price.isFinite) {
+        quantityEditingController.text = '1';
+        moneyEditingController.text = amountText;
+      } else {
+        moneyEditingController.text = editableNumber(price);
+      }
+    }
+
+    _isBalance = isBalance;
+    onChanged();
   }
 
   Widget _amountFields(BuildContext context) {
@@ -361,8 +398,8 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
   }
 
   void onChanged([String? value]) {
-    final unitPrice = double.tryParse(moneyEditingController.text) ?? 0;
     if (!mounted) return;
+    final unitPrice = double.tryParse(moneyEditingController.text) ?? 0;
     final qty = _isBalance
         ? 1.0
         : double.tryParse(quantityEditingController.text) ?? 1;
@@ -439,6 +476,7 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
             moneyEditingController.text = '';
             quantityEditingController.text = '1';
             targetEditingController.text = '';
+            _lastCashConversion = null;
             onChanged();
           },
           error: (error) => showErrorSnackbar(context, error),
