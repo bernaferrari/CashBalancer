@@ -342,9 +342,10 @@ test('a sale keeps its proceeds in the selected wallet and Undo restores both si
   await button(page, 'Review trades').click();
   const review = page.getByRole('alertdialog');
   await review.getByRole('button', {name: /Keep sale proceeds in wallet/}).click();
-  await page.getByText('Reserve', {exact: true}).last().click();
+  await page.getByRole('menuitem', {name: 'Reserve', exact: true}).click();
   await button(review, 'Apply to portfolio').click();
   await total(page, /100\.00/).waitFor();
+  await page.getByRole('button', {name: /Edit a Wallet RESERVE.*50\.00/}).waitFor();
   await page.getByRole('button', {name: /Unallocated cash.*50\.00/}).waitFor();
   await button(page, 'Undo').click();
   await page.getByRole('button', {name: /^Fund.*100\.00/}).waitFor();
