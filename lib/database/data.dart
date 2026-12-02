@@ -1,3 +1,4 @@
+import '../util/currency.dart';
 import '../page_rebalance/rebalance_plan.dart';
 import 'database.dart';
 
@@ -100,7 +101,12 @@ class const FullData({
             cash: deposit,
             buyOnly: settings.buyOnly,
           );
-    return TradePlan.rounded(holdings, deltas, deposit);
+    return TradePlan.rounded(
+      holdings,
+      deltas,
+      deposit,
+      decimalDigits: currencyDigits(settings.currencySymbol),
+    );
   }
 }
 

@@ -204,6 +204,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get targetTotalWarning => 'Сумма целевых долей не равна 100 %.';
 
   @override
+  String get saleProceedsWallet => 'Кошелёк для выручки от продаж';
+
+  @override
   String get unallocatedCash => 'Нераспределённые средства';
 
   @override

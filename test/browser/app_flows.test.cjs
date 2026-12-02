@@ -325,3 +325,52 @@ test('buy-only plans show a review and can be undone', t => withApp(t, async pag
   await button(page, 'Undo').click();
   await total(page, /100\.00/).waitFor();
 }));
+
+test('a sale keeps its proceeds in the selected wallet and Undo restores both sides', t => withApp(t, async page => {
+  await settings(page);
+  await selectBackup(page, JSON.stringify({
+    version: 1, wallets: [
+      {name: 'Trading', colorName: 'sky', targetPercent: -1, items: [
+        {name: 'Fund', price: 100, quantity: 1, targetPercent: 50, isBalance: false},
+      ]},
+      {name: 'Reserve', colorName: 'amber', targetPercent: -1, items: []},
+    ],
+  }));
+  await button(page, 'Merge').click();
+  await button(page, 'Back').click();
+  await button(page, 'Invest & Rebalance').click();
+  await button(page, 'Review trades').click();
+  const review = page.getByRole('alertdialog');
+  await review.getByRole('button', {name: /Keep sale proceeds in wallet/}).click();
+  await page.getByText('Reserve', {exact: true}).last().click();
+  await button(review, 'Apply to portfolio').click();
+  await total(page, /100\.00/).waitFor();
+  await page.getByRole('button', {name: /Unallocated cash.*50\.00/}).waitFor();
+  await button(page, 'Undo').click();
+  await page.getByRole('button', {name: /^Fund.*100\.00/}).waitFor();
+  assert.equal(await page.getByRole('button', {name: /^Unallocated cash/}).count(), 0);
+}));
+
+test('wallet targets enable the first deposit before any holdings exist', t => withApp(t, async page => {
+  await settings(page);
+  await selectBackup(page, JSON.stringify({version: 1, wallets: [
+    {name: 'Growth', colorName: 'sky', targetPercent: 60, items: []},
+    {name: 'Reserve', colorName: 'amber', targetPercent: 40, items: []},
+  ]}));
+  await button(page, 'Merge').click();
+  await button(page, 'Back').click();
+  await button(page, 'Invest & Rebalance').click();
+  await button(page, '+$100').click();
+  await page.getByRole('button', {name: /Growth.*Buy \$60.00/}).waitFor();
+  await page.getByRole('button', {name: /Reserve.*Buy \$40.00/}).waitFor();
+}));
+
+test('Back and Save return an asset opened from All items to the list', t => withApp(t, async page => {
+  await button(page, 'Load sample portfolio').click();
+  await page.getByRole('button', {name: /All items/}).click();
+  for (const action of ['Back', 'Save']) {
+    await page.getByRole('button', {name: /^S&P 500 ETF/}).click();
+    await button(page, action).click();
+    await page.getByRole('heading', {name: 'All items', exact: true}).waitFor();
+  }
+}));

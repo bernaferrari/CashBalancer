@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../widgets/quick_price.dart';
 import '../util/numbers.dart';
 
-import 'package:beamer/beamer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -94,7 +94,7 @@ class const HomePageImpl(final FullData data, {super.key})
         actions: [
           IconButton(
             tooltip: context.l10n.settings,
-            onPressed: () => Beamer.of(context).beamToNamed('/settings'),
+            onPressed: () => context.go('/settings'),
             icon: const Icon(Icons.tune_rounded),
           ),
           SizedBox(width: edge - 13),
@@ -113,9 +113,7 @@ class const HomePageImpl(final FullData data, {super.key})
                       minimumSize: const Size.fromHeight(54),
                       shape: const StadiumBorder(),
                     ),
-                    onPressed: () =>
-                        Beamer.of(context)
-                            .beamToNamed("/addWallet/${data.userId}"),
+                    onPressed: () => context.go("/addWallet/${data.userId}"),
                     icon: const Icon(Icons.add_rounded, size: 20),
                     label: Text(context.l10n.addWallet),
                   ),
@@ -206,13 +204,13 @@ class const HomeHero(
                 MediaQuery.sizeOf(context).width < PortfolioSplitView._wide,
           ),
         ],
-        if (hasItems) ...[
+        if (hasItems || hasTargets) ...[
           const SizedBox(height: 24),
           FilledButton.icon(
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
-            onPressed: () => Beamer.of(context).beamToNamed('/rebalance'),
+            onPressed: () => context.go('/rebalance'),
             icon: const Icon(Icons.balance_rounded, size: 19),
             label: Text(context.l10n.rebalanceCalculator),
           ),
@@ -252,7 +250,7 @@ class const WalletsHeader(final FullData data, {super.key})
               if (count > 0)
                 TextButton(
                   style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-                  onPressed: () => Beamer.of(context).beamToNamed('/analysis'),
+                  onPressed: () => context.go('/analysis'),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 4,
@@ -264,8 +262,7 @@ class const WalletsHeader(final FullData data, {super.key})
                 ),
               TextButton.icon(
                 style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-                onPressed: () =>
-                    Beamer.of(context).beamToNamed('/addWallet/${data.userId}'),
+                onPressed: () => context.go('/addWallet/${data.userId}'),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: Text(context.l10n.addWallet),
               ),
@@ -373,8 +370,7 @@ class const GroupCard({
           button: true,
           label: context.l10n.editWallet,
           child: InkWell(
-            onTap: () =>
-                Beamer.of(context).beamToNamed('/editWallet/${group.id}'),
+            onTap: () => context.go('/editWallet/${group.id}'),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 14, 12, 16),
               child: Column(
@@ -384,7 +380,7 @@ class const GroupCard({
                     children: [
                       AssetMark(
                         color: color.seed,
-                        sell: delta != null && delta <= -0.005,
+                        sell: delta != null && delta < 0,
                         width: 4,
                         height: 18,
                       ),
@@ -504,7 +500,7 @@ class const AddItem({
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       icon: const Icon(Icons.add_rounded, size: 22),
-      onPressed: () => Beamer.of(context).beamToNamed('/addItem/$groupId'),
+      onPressed: () => context.go('/addItem/$groupId'),
     );
   }
 }
@@ -533,40 +529,24 @@ class const ItemCard(
               shape: const RoundedRectangleBorder(),
               alignment: Alignment.centerLeft,
             ),
-            onPressed: () =>
-                Beamer.of(context).beamToNamed('/editItem/${item.id}'),
+            onPressed: () => context.go('/editItem/${item.id}'),
             child: Row(
               children: [
                 AssetMark(
                   color: item.colorIn(context),
-                  sell: delta != null && delta <= -0.005,
+                  sell: delta != null && delta < 0,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              item.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(color: l.ink),
-                            ),
-                          ),
-                          if (!item.isBalance) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              '${formatQuantity(context, item.quantity)}×',
-                              style: figures(12, color: l.faint),
-                            ),
-                          ],
-                        ],
+                      Text(
+                        item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(color: l.ink),
                       ),
                       const SizedBox(height: 3),
                       ShareText(

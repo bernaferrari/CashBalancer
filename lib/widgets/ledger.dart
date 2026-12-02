@@ -315,9 +315,27 @@ class const AllocationBars(
         if (entries.isNotEmpty)
           if (collapseDetails)
             ExpansionTile(
-              title: Text(
-                context.l10n.allocationComparison,
-                style: theme.bodySmall,
+              title: Wrap(
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  for (final entry in entries)
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '● ',
+                            style: TextStyle(color: entry.color),
+                          ),
+                          TextSpan(
+                            text:
+                                '${entry.name} ${percent(entry.shares.first)}',
+                          ),
+                        ],
+                      ),
+                      style: theme.bodySmall,
+                    ),
+                ],
               ),
               tilePadding: EdgeInsets.zero,
               minTileHeight: 44,
@@ -469,7 +487,7 @@ class const DeltaText({
   @override
   Widget build(BuildContext context) {
     final l = context.ledger;
-    final hold = delta.abs() < 0.005;
+    final hold = delta == 0;
     final text = hold
         ? context.l10n.hold
         : '${delta > 0 ? context.l10n.buy : context.l10n.sell} '

@@ -198,6 +198,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get targetTotalWarning => '目標の合計が100%ではありません。';
 
   @override
+  String get saleProceedsWallet => '売却代金を保管するウォレット';
+
+  @override
   String get unallocatedCash => '未配分の資金';
 
   @override

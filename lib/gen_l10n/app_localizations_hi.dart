@@ -204,6 +204,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get targetTotalWarning => 'लक्ष्यों का योग 100% नहीं है।';
 
   @override
+  String get saleProceedsWallet => 'बिक्री की राशि के लिए वॉलेट';
+
+  @override
   String get unallocatedCash => 'बिना आवंटन की नकदी';
 
   @override

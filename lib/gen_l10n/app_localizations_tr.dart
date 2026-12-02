@@ -204,6 +204,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get targetTotalWarning => 'Hedeflerin toplamı %100 değil.';
 
   @override
+  String get saleProceedsWallet => 'Satış gelirinin tutulacağı cüzdan';
+
+  @override
   String get unallocatedCash => 'Ayrılmamış nakit';
 
   @override

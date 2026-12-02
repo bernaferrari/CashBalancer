@@ -323,6 +323,7 @@ class Database(super.e) extends _$Database {
   Future<Future<void> Function()> applyTrades(
     Iterable<Item> holdings,
     Map<int, double> deltas, {
+    ({double amount, int walletId, String name})? proceeds,
     Iterable<Wallet>? expectedWallets,
     ({bool relativeTarget, bool buyOnly})? expectedMode,
   }) => transaction(() async {
@@ -370,7 +371,33 @@ class Database(super.e) extends _$Database {
     for (final change in changes) {
       await _replaceTradeValues(before[change.id]!, change);
     }
+    Item? cash;
+    if (proceeds != null) {
+      final userId = changes.first.userId;
+      final wallet =
+          await (select(wallets)..where(
+                (w) => w.id.equals(proceeds.walletId) & w.userId.equals(userId),
+              ))
+              .getSingle();
+      cash = await into(items).insertReturning(
+        ItemsCompanion.insert(
+          userId: userId,
+          walletId: wallet.id,
+          name: proceeds.name,
+          isBalance: const Value(true),
+          quantity: 1,
+          price: proceeds.amount,
+          targetPercent: -1,
+        ),
+      );
+    }
     return () => transaction(() async {
+      if (cash case final created?) {
+        if (await getItemFromId(created.id) != created) {
+          throw StateError('Sale proceeds changed since the trade');
+        }
+        await (delete(items)..where((row) => row.id.equals(created.id))).go();
+      }
       for (final change in changes) {
         await _replaceTradeValues(change, before[change.id]!);
       }

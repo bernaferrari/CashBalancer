@@ -61,6 +61,7 @@
   "operationFailed": "変更を保存できませんでした。もう一度お試しください。",
   "confirmSales": "このプランには売却が含まれます。Cash Balancerの残高と数量を更新しますか？",
   "targetTotalWarning": "目標の合計が100%ではありません。",
+  "saleProceedsWallet": "売却代金を保管するウォレット",
   "unallocatedCash": "未配分の資金",
   "additionalCash": "追加で必要な資金",
   "tradeRequiresPrice": "取引を適用するには正の単価を設定してください。",

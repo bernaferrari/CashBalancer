@@ -199,6 +199,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get targetTotalWarning => '목표의 합계가 100%가 아닙니다.';
 
   @override
+  String get saleProceedsWallet => '매도 대금을 보관할 지갑';
+
+  @override
   String get unallocatedCash => '미배정 현금';
 
   @override

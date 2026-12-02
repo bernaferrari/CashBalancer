@@ -481,6 +481,12 @@ abstract class AppLocalizations {
   /// **'Targets don\'t add up to 100%.'**
   String get targetTotalWarning;
 
+  /// No description provided for @saleProceedsWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep sale proceeds in wallet'**
+  String get saleProceedsWallet;
+
   /// No description provided for @unallocatedCash.
   ///
   /// In en, this message translates to:

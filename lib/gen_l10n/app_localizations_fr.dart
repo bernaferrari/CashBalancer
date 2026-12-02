@@ -206,6 +206,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'La somme des objectifs n’est pas égale à 100 %.';
 
   @override
+  String get saleProceedsWallet => 'Portefeuille pour le produit des ventes';
+
+  @override
   String get unallocatedCash => 'Liquidités non affectées';
 
   @override

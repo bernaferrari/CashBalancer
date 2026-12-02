@@ -1,4 +1,4 @@
-import 'package:beamer/beamer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -90,7 +90,7 @@ Future<bool> deleteAndClose(
   if (context.mounted) {
     showDeleted(context, name, undo);
     if (route?.isCurrent == true) {
-      Beamer.of(context).beamToReplacementNamed('/');
+      context.go('/');
     }
   }
   return true;

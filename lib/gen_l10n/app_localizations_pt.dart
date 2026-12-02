@@ -204,6 +204,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get targetTotalWarning => 'As metas não somam 100%.';
 
   @override
+  String get saleProceedsWallet => 'Carteira para o saldo das vendas';
+
+  @override
   String get unallocatedCash => 'Saldo não alocado';
 
   @override

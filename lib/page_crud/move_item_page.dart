@@ -1,4 +1,4 @@
-import 'package:beamer/beamer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:cash_balancer/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -142,7 +142,7 @@ class _MoveItemPageState extends State<MoveItemPage> {
           content: Text(strings.assetMoved(item.name, destination.name)),
         ),
       );
-      Beamer.of(context).popToNamed('/');
+      context.go('/');
     } else {
       showErrorSnackbar(context, strings.operationFailed);
     }

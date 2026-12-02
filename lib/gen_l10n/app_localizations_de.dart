@@ -206,6 +206,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Zielwerte ergeben zusammen keine 100 %.';
 
   @override
+  String get saleProceedsWallet => 'Verkaufserlös im Wallet behalten';
+
+  @override
   String get unallocatedCash => 'Nicht zugewiesenes Guthaben';
 
   @override

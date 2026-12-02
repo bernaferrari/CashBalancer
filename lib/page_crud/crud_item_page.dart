@@ -1,7 +1,7 @@
 import '../widgets/delete_actions.dart';
 import '../util/numbers.dart';
 
-import 'package:beamer/beamer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -102,8 +102,7 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
           if (widget.previousItem != null)
             IconButton(
               onPressed: () {
-                Beamer.of(context)
-                    .beamToNamed('/moveItem/${widget.previousItem!.id}');
+                context.go('/moveItem/${widget.previousItem!.id}');
               },
               icon: const Icon(Icons.drive_file_move_outline),
               tooltip: context.l10n.move,

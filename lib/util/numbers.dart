@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'currency.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
@@ -5,18 +9,19 @@ String formatMoney(
   double value,
   String locale,
   String symbol, {
-  int decimalDigits = 2,
+  int? decimalDigits,
 }) {
-  final sanitized = value.abs() < 0.005 ? 0.0 : value;
+  final digits = decimalDigits ?? currencyDigits(symbol);
+  final sanitized = value.abs() < 0.5 / math.pow(10, digits) ? 0.0 : value;
   final formatter = NumberFormat.currency(
     locale: locale,
     symbol: symbol,
-    decimalDigits: decimalDigits,
+    decimalDigits: digits,
   );
   // intl internally converts doubles to integers. Format the digits directly
   // once the value exceeds the exact integer range shared by native and web.
   if (sanitized.isFinite && sanitized.abs() >= 1e15) {
-    return _largeNumber(formatter, sanitized, fractionDigits: decimalDigits);
+    return _largeNumber(formatter, sanitized, fractionDigits: digits);
   }
   return formatter.format(sanitized);
 }
@@ -25,7 +30,7 @@ String money(
   BuildContext context,
   String currency,
   double value, {
-  int decimalDigits = 2,
+  int? decimalDigits,
 }) => formatMoney(
   value,
   Localizations.localeOf(context).toString(),

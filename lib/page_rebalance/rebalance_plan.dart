@@ -113,21 +113,23 @@ class TradePlan {
   factory rounded(
     Iterable<Holding> holdings,
     Map<int, double> deltas,
-    double deposit,
-  ) {
+    double deposit, {
+    int decimalDigits = 2,
+  }) {
+    final unit = _SettlementUnit(decimalDigits);
     final trades = [
       for (final holding in holdings)
         if (deltas[holding.id] case final delta? when delta.isFinite)
-          _RoundedTrade(holding, delta),
+          _RoundedTrade(holding, delta, unit),
     ];
     final idealNet = trades.fold(
       BigInt.zero,
       (sum, trade) => sum + trade.whole,
     );
     final fraction = trades.fold(0.0, (sum, trade) => sum + trade.fraction);
-    final net = trades.fold(BigInt.zero, (sum, trade) => sum + trade.cents);
-    final depositCents =
-        _wholeCents(deposit) + BigInt.from(_fractionalCents(deposit).round());
+    final net = trades.fold(BigInt.zero, (sum, trade) => sum + trade.units);
+    final depositUnits =
+        unit.whole(deposit) + BigInt.from(unit.fraction(deposit).round());
     final expectedNet = idealNet + BigInt.from(fraction.round());
     var remaining = expectedNet - net;
     if (remaining != BigInt.zero) {
@@ -142,17 +144,17 @@ class TradePlan {
             });
       for (final trade in candidates) {
         if (remaining == BigInt.zero) break;
-        trade.cents += direction;
+        trade.units += direction;
         remaining -= direction;
       }
-      // A fractional holding may be too small to sell even one cent. Reduce
+      // A fractional holding may be too small to sell one settlement unit. Reduce
       // purchases when those sales cannot fund the rounded plan.
       if (remaining.isNegative) {
         for (final trade in trades.where(
-          (trade) => trade.cents > BigInt.zero,
+          (trade) => trade.units > BigInt.zero,
         )) {
-          final reduction = trade.cents < -remaining ? trade.cents : -remaining;
-          trade.cents -= reduction;
+          final reduction = trade.units < -remaining ? trade.units : -remaining;
+          trade.units -= reduction;
           remaining += reduction;
           if (remaining == BigInt.zero) break;
         }
@@ -163,18 +165,19 @@ class TradePlan {
     var sells = BigInt.zero;
     final rounded = <int, double>{};
     for (final trade in trades) {
-      rounded[trade.id] = _cash(trade.cents);
-      if (trade.cents.isNegative) {
-        sells -= trade.cents;
+      rounded[trade.id] = unit.cash(trade.units);
+      if (trade.units.isNegative) {
+        sells -= trade.units;
       } else {
-        buys += trade.cents;
+        buys += trade.units;
       }
     }
     return TradePlan._internal(
       Map.unmodifiable(rounded),
-      _cash(buys),
-      _cash(sells),
-      _cash(depositCents + sells - buys),
+      unit.cash(buys),
+      unit.cash(sells),
+      unit.cash(depositUnits + sells - buys),
+      sells > buys ? unit.cash(sells - buys) : 0,
       deltas.values.every((value) => value.isFinite),
     );
   }
@@ -184,6 +187,7 @@ class TradePlan {
     this.buys,
     this.sells,
     this.unallocated,
+    this.saleProceeds,
     this.isFinite,
   );
 
@@ -191,48 +195,49 @@ class TradePlan {
   final double buys;
   final double sells;
   final double unallocated;
+  final double saleProceeds;
   final bool isFinite;
 }
 
-final _centsPerUnit = BigInt.from(100);
+class _SettlementUnit {
+  new(int digits) : scale = BigInt.from(10).pow(digits);
+  final BigInt scale;
+  static final _exactIntegerLimit = BigInt.one << 53;
 
-BigInt _wholeCents(double value) {
-  final fraction = ((value.abs() % 1) * 100).truncate();
-  return BigInt.from(value.truncateToDouble()) * _centsPerUnit +
-      BigInt.from(value.isNegative ? -fraction : fraction);
-}
+  BigInt whole(double value) {
+    final amount = ((value.abs() % 1) * scale.toDouble()).truncate();
+    return BigInt.from(value.truncateToDouble()) * scale +
+        BigInt.from(value.isNegative ? -amount : amount);
+  }
 
-double _fractionalCents(double value) {
-  final fraction = (value.abs() % 1) * 100;
-  return (fraction - fraction.truncate()) * value.sign;
-}
+  double fraction(double value) {
+    final part = (value.abs() % 1) * scale.toDouble();
+    return (part - part.truncate()) * value.sign;
+  }
 
-// Divide before converting so even a finite amount near double.maxFinite
-// can round-trip through cents without overflowing.
-final _exactIntegerLimit = BigInt.one << 53;
+  double cash(BigInt units) => units.abs() < _exactIntegerLimit
+      ? units.toDouble() / scale.toDouble()
+      : (units ~/ scale).toDouble() +
+            units.remainder(scale).toDouble() / scale.toDouble();
 
-double _cash(BigInt cents) => cents.abs() < _exactIntegerLimit
-    ? cents.toDouble() / 100
-    : (cents ~/ _centsPerUnit).toDouble() +
-          cents.remainder(_centsPerUnit).toDouble() / 100;
-
-BigInt _sellableCents(double value) {
-  final whole = _wholeCents(value);
-  final next = whole + BigInt.one;
-  return _cash(next) <= value ? next : whole;
+  BigInt sellable(double value) {
+    final units = whole(value);
+    final next = units + BigInt.one;
+    return cash(next) <= value ? next : units;
+  }
 }
 
 class _RoundedTrade {
-  new(Holding holding, double delta)
+  new(Holding holding, double delta, _SettlementUnit unit)
     : id = holding.id,
-      whole = _wholeCents(delta),
-      fraction = _fractionalCents(delta),
-      sellLimit = -_sellableCents(holding.value) {
+      whole = unit.whole(delta),
+      fraction = unit.fraction(delta),
+      sellLimit = -unit.sellable(holding.value) {
     final adjacent = whole + BigInt.from(fraction.sign.toInt());
     lower = adjacent < whole ? adjacent : whole;
     upper = adjacent > whole ? adjacent : whole;
-    cents = whole + BigInt.from(fraction.round());
-    if (cents < sellLimit) cents = sellLimit;
+    units = whole + BigInt.from(fraction.round());
+    if (units < sellLimit) units = sellLimit;
   }
 
   final int id;
@@ -241,9 +246,9 @@ class _RoundedTrade {
   final BigInt sellLimit;
   late final BigInt lower;
   late final BigInt upper;
-  late BigInt cents;
+  late BigInt units;
 
-  double get error => fraction - (cents - whole).toDouble();
+  double get error => fraction - (units - whole).toDouble();
   bool canAdjust(BigInt direction) =>
-      direction.isNegative ? cents > lower && cents > sellLimit : cents < upper;
+      direction.isNegative ? units > lower && units > sellLimit : units < upper;
 }

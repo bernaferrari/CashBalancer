@@ -9,11 +9,15 @@ import '../app/theme.dart';
 class const DialogScreenBase({
   super.key,
   required final List<Widget> children,
+  final List<Widget> sidePanel = const [],
   final String? colorName,
   required final String appBarTitle,
   final List<Widget>? appBarActions,
   final List<Widget> bottom = const [],
 }) extends StatelessWidget {
+  static bool supportsColumns(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= 920;
+
   static const double _wideBreakpoint = 640;
 
   @override
@@ -27,6 +31,13 @@ class const DialogScreenBase({
     final surface = ledger.canvas;
     final backdrop = theme.colorScheme.surfaceContainer;
 
+    final split = sidePanel.isNotEmpty && supportsColumns(context);
+    Widget list(List<Widget> widgets) => ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      primary: split ? false : null,
+      shrinkWrap: wide && !split,
+      children: widgets,
+    );
     final content = Column(
       mainAxisSize: wide ? MainAxisSize.min : MainAxisSize.max,
       children: [
@@ -41,11 +52,15 @@ class const DialogScreenBase({
           fit: wide ? FlexFit.loose : FlexFit.tight,
           child: Material(
             type: MaterialType.transparency,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              shrinkWrap: wide,
-              children: children,
-            ),
+            child: split
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 4, child: list(sidePanel)),
+                      Expanded(flex: 5, child: list(children)),
+                    ],
+                  )
+                : list([...sidePanel, ...children]),
           ),
         ),
         if (bottom.isNotEmpty)
@@ -84,7 +99,7 @@ class const DialogScreenBase({
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 32),
                         child: Container(
-                          width: 460,
+                          width: split ? 1000 : 460,
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             color: surface,

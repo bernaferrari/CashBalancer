@@ -70,6 +70,7 @@
   "operationFailed": "Não foi possível salvar. Tente novamente.",
   "confirmSales": "Este plano inclui vendas. Aplicar o plano para atualizar saldos e quantidades no Cash Balancer?",
   "targetTotalWarning": "As metas não somam 100%.",
+  "saleProceedsWallet": "Carteira para o saldo das vendas",
   "unallocatedCash": "Saldo não alocado",
   "additionalCash": "Saldo adicional necessário",
   "tradeRequiresPrice": "Defina um preço unitário positivo antes de aplicar as operações.",

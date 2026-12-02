@@ -3,6 +3,23 @@ import 'package:cash_balancer/util/numbers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('bitcoin trades preserve satoshis in settlement and display', () {
+    const holdings = [
+      (id: 1, value: 0.008, target: 50.0),
+      (id: 2, value: 0.002, target: 50.0),
+    ];
+    final plan = TradePlan.rounded(
+      holdings,
+      allocate(holdings, total: 0.01, cash: 0, buyOnly: false),
+      0,
+      decimalDigits: 8,
+    );
+    expect(plan.deltas, {1: -0.003, 2: 0.003});
+    expect(plan.saleProceeds, 0);
+    expect(formatMoney(plan.buys, 'en', '₿'), '₿0.00300000');
+    expect(formatMoney(1e-8, 'en', '₿'), '₿0.00000001');
+  });
+
   test('relative targets spend the deposit once, according to wallet gaps', () {
     final wallets = {
       1: (

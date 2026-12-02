@@ -6,7 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import '../l10n/l10n.dart';
 
 import 'package:animations/animations.dart';
-import 'package:beamer/beamer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:cash_balancer/page_analysis/analysis_page.dart';
 import 'package:cash_balancer/page_crud/crud_item_page.dart';
 import 'package:cash_balancer/page_crud/crud_wallet_page.dart';
@@ -24,90 +24,119 @@ import '../database/database.dart';
 import 'theme.dart';
 import '../widgets/delete_actions.dart';
 
-final simpleBuilder = RoutesLocationBuilder(
-  routes: {
-    '/': (context, state, obj) {
-      return BeamPage(
-        key: const ValueKey('home'),
-        title: context.l10n.appTitle,
-        child: const HomePage(),
-      );
-    },
-    '/settings': (context, state, obj) => BeamerMaterialTransitionPage(
-      key: const ValueKey('settings'),
-      title: context.l10n.settings,
-      child: const SettingsPage(),
-      popToNamed: '/',
-      fillColor: context.ledger.sunken,
+GoRouter _createRouter() => GoRouter(
+  errorBuilder: (context, state) => const ErrorPage(),
+  routes: [
+    GoRoute(
+      path: '/',
+      builder: (context, state) => const HomePage(),
+      routes: [
+        GoRoute(
+          path: 'settings',
+          pageBuilder: (context, state) =>
+              _screen(state, context.l10n.settings, const SettingsPage()),
+        ),
+        GoRoute(
+          path: 'analysis',
+          pageBuilder: (context, state) =>
+              _screen(state, context.l10n.allItems, const AnalysisPage()),
+          routes: [_itemRoute()],
+        ),
+        GoRoute(
+          path: 'rebalance',
+          pageBuilder: (context, state) => _screen(
+            state,
+            context.l10n.rebalanceCalculator,
+            const RebalancePage(),
+          ),
+          routes: [_itemRoute(), _walletRoute()],
+        ),
+        _itemRoute(),
+        _walletRoute(),
+        GoRoute(
+          path: 'addWallet/:userId',
+          pageBuilder: (context, state) => _dataPage(
+            context,
+            'addWallet',
+            state.pathParameters['userId'],
+            context.l10n.addWallet,
+            (context, state, id) {
+              if (!state.portfolios.any((p) => p.id == id)) {
+                return const ErrorPage();
+              }
+              return CRUDWalletPage(userId: id);
+            },
+          ),
+        ),
+        GoRoute(
+          path: 'addItem/:walletId',
+          pageBuilder: (context, state) => _dataPage(
+            context,
+            'addItem',
+            state.pathParameters['walletId'],
+            context.l10n.addAsset,
+            (context, state, id) {
+              if (!state.walletsMap.containsKey(id)) return const ErrorPage();
+              return CRUDItemPage(
+                userId: state.userId,
+                walletId: id,
+                colorName: state.walletsMap[id]!.colorName,
+                totalValue: state.totalValue,
+                currency: state.settings.currencySymbol,
+              );
+            },
+            walletColor: (state, id) => state.walletsMap[id]?.colorName,
+          ),
+        ),
+        GoRoute(
+          path: 'moveItem/:itemId',
+          pageBuilder: (context, state) => _dataPage(
+            context,
+            'moveItem',
+            state.pathParameters['itemId'],
+            context.l10n.move,
+            (context, state, id) {
+              final item = state.allItems
+                  .where((item) => item.id == id)
+                  .firstOrNull;
+              if (item == null) return const ErrorPage();
+              return MoveItemPage(
+                item: item,
+                wallets: state.walletsMap.values.toList(),
+                bloc: context.read<DataCubit>(),
+              );
+            },
+            walletColor: (state, id) => state.allItems
+                .where((item) => item.id == id)
+                .firstOrNull
+                ?.colorName,
+          ),
+        ),
+      ],
     ),
-    '/analysis': (context, state, obj) => BeamerMaterialTransitionPage(
-      key: const ValueKey('analysis'),
-      title: context.l10n.allItems,
-      child: const AnalysisPage(),
-      popToNamed: '/',
-      fillColor: context.ledger.sunken,
-    ),
-    '/rebalance': (context, state, obj) => BeamerMaterialTransitionPage(
-      key: const ValueKey('rebalance'),
-      title: context.l10n.rebalanceCalculator,
-      child: const RebalancePage(),
-      popToNamed: '/',
-      fillColor: context.ledger.sunken,
-    ),
-    '/addWallet/:userId': (context, state, obj) => _dataPage(
-      context,
-      'addWallet',
-      state.pathParameters['userId'],
-      context.l10n.addWallet,
-      (context, state, id) {
-        if (!state.portfolios.any((p) => p.id == id)) {
-          return const ErrorPage();
-        }
-        return CRUDWalletPage(userId: id);
-      },
-    ),
-    '/editWallet/:walletId': (context, state, obj) =>
-        _editWallet(context, state),
-    '/rebalance/editWallet/:walletId': (context, state, obj) =>
-        _editWallet(context, state, popTo: '/rebalance'),
-    '/addItem/:walletId': (context, state, obj) => _dataPage(
-      context,
-      'addItem',
-      state.pathParameters['walletId'],
-      context.l10n.addAsset,
-      (context, state, id) {
-        if (!state.walletsMap.containsKey(id)) return const ErrorPage();
-        return CRUDItemPage(
-          userId: state.userId,
-          walletId: id,
-          colorName: state.walletsMap[id]!.colorName,
-          totalValue: state.totalValue,
-          currency: state.settings.currencySymbol,
-        );
-      },
-      walletColor: (state, id) => state.walletsMap[id]?.colorName,
-    ),
-    '/editItem/:itemId': (context, state, obj) => _editItem(context, state),
-    '/rebalance/editItem/:itemId': (context, state, obj) =>
-        _editItem(context, state, popTo: '/rebalance'),
-    '/moveItem/:itemId': (context, state, obj) => _dataPage(
-      context,
-      'moveItem',
-      state.pathParameters['itemId'],
-      context.l10n.move,
-      (context, state, id) {
-        final item = state.allItems.where((item) => item.id == id).firstOrNull;
-        if (item == null) return const ErrorPage();
-        return MoveItemPage(
-          item: item,
-          wallets: state.walletsMap.values.toList(),
-          bloc: context.read<DataCubit>(),
-        );
-      },
-      walletColor: (state, id) =>
-          state.allItems.where((item) => item.id == id).firstOrNull?.colorName,
-    ),
-  },
+  ],
+);
+
+GoRoute _itemRoute() =>
+    GoRoute(path: 'editItem/:itemId', pageBuilder: _editItem);
+GoRoute _walletRoute() =>
+    GoRoute(path: 'editWallet/:walletId', pageBuilder: _editWallet);
+
+CustomTransitionPage<void> _screen(
+  GoRouterState state,
+  String title,
+  Widget child,
+) => CustomTransitionPage<void>(
+  key: state.pageKey,
+  name: title,
+  child: child,
+  transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+      SharedAxisTransition(
+        animation: animation,
+        secondaryAnimation: secondaryAnimation,
+        transitionType: SharedAxisTransitionType.horizontal,
+        child: child,
+      ),
 );
 
 class const App({super.key, final Database? db}) extends StatefulWidget {
@@ -116,10 +145,13 @@ class const App({super.key, final Database? db}) extends StatefulWidget {
 }
 
 class _AppState extends State<App> {
-  final _routerDelegate = BeamerDelegate(
-    notFoundPage: const BeamPage(key: ValueKey('home'), child: ErrorPage()),
-    locationBuilder: simpleBuilder.call,
-  );
+  final _router = _createRouter();
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -167,11 +199,7 @@ class _AppState extends State<App> {
             ],
             supportedLocales: AppLocalizations.supportedLocales,
             onGenerateTitle: (context) => context.l10n.appTitle,
-            routerDelegate: _routerDelegate,
-            routeInformationParser: BeamerParser(),
-            backButtonDispatcher: BeamerBackButtonDispatcher(
-              delegate: _routerDelegate,
-            ),
+            routerConfig: _router,
           ),
         ),
       ),
@@ -179,11 +207,10 @@ class _AppState extends State<App> {
   }
 }
 
-BeamPage _editWallet(
+CustomTransitionPage<void> _editWallet(
   BuildContext context,
-  BeamState state, {
-  String popTo = '/',
-}) => _dataPage(
+  GoRouterState state,
+) => _dataPage(
   context,
   'editWallet',
   state.pathParameters['walletId'],
@@ -196,14 +223,12 @@ BeamPage _editWallet(
     );
   },
   walletColor: (state, id) => state.walletsMap[id]?.colorName,
-  popTo: popTo,
 );
 
-BeamPage _editItem(
+CustomTransitionPage<void> _editItem(
   BuildContext context,
-  BeamState state, {
-  String popTo = '/',
-}) => _dataPage(
+  GoRouterState state,
+) => _dataPage(
   context,
   'editItem',
   state.pathParameters['itemId'],
@@ -222,28 +247,23 @@ BeamPage _editItem(
   },
   walletColor: (state, id) =>
       state.allItems.where((item) => item.id == id).firstOrNull?.colorName,
-  popTo: popTo,
 );
 
-BeamPage _dataPage(
+CustomTransitionPage<void> _dataPage(
   BuildContext context,
   String route,
   String? parameter,
   String title,
   Widget Function(BuildContext, FullData, int) build, {
   String? Function(FullData, int)? walletColor,
-  String popTo = '/',
 }) {
   final id = int.tryParse(parameter ?? '');
-  return BeamPage(
+  return CustomTransitionPage<void>(
     key: ValueKey('$route-$id'),
-    title: title,
-    popToNamed: popTo,
+    name: title,
     child: _DataRouteContent(id, build, walletColor),
-    routeBuilder: (context, settings, child) => PageRouteBuilder<Object?>(
-      settings: settings,
-      pageBuilder: (context, animation, secondaryAnimation) => child,
-    ),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        child,
   );
 }
 
@@ -294,46 +314,6 @@ class _DataRouteContentState extends State<_DataRouteContent> {
   }
 }
 
-class const BeamerMaterialTransitionPage({
-  super.key,
-  required super.child,
-  String super.title = '',
-  super.popToNamed,
-  final Color? fillColor,
-}) extends BeamPage {
-  @override
-  Route createRoute(BuildContext context) {
-    return SharedAxisPageRoute(
-      page: child,
-      transitionType: SharedAxisTransitionType.horizontal,
-      settings: this,
-      fillColor: fillColor,
-    );
-  }
-}
-
-class SharedAxisPageRoute({
-  required Widget page,
-  required SharedAxisTransitionType transitionType,
-  required super.settings,
-  Color? fillColor,
-}) extends PageRouteBuilder<Object?> {
-  this
-    : super(
-        pageBuilder: (context, primaryAnimation, secondaryAnimation) => page,
-        transitionsBuilder:
-            (context, primaryAnimation, secondaryAnimation, child) {
-              return SharedAxisTransition(
-                animation: primaryAnimation,
-                secondaryAnimation: secondaryAnimation,
-                transitionType: transitionType,
-                fillColor: fillColor,
-                child: child,
-              );
-            },
-      );
-}
-
 class const ErrorPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -351,7 +331,7 @@ class const ErrorPage({super.key}) extends StatelessWidget {
             ElevatedButton(
               child: Text(context.l10n.goHome),
               onPressed: () {
-                Beamer.of(context).beamToNamed('/');
+                context.go('/');
               },
             ),
           ],

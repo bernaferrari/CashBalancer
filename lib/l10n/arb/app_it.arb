@@ -61,6 +61,7 @@
   "operationFailed": "Impossibile salvare la modifica. Riprova.",
   "confirmSales": "Questo piano include vendite. Applicare il piano per aggiornare saldi e quantità in Cash Balancer?",
   "targetTotalWarning": "Gli obiettivi non sommano al 100%.",
+  "saleProceedsWallet": "Portafoglio per il ricavato delle vendite",
   "unallocatedCash": "Liquidità non assegnata",
   "additionalCash": "Liquidità aggiuntiva necessaria",
   "tradeRequiresPrice": "Imposta un prezzo unitario positivo prima di applicare le operazioni.",

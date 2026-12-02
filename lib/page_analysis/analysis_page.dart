@@ -1,7 +1,7 @@
 import '../util/numbers.dart';
 import '../util/wallet_colors.dart';
 
-import 'package:beamer/beamer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -53,7 +53,7 @@ class const DetailsPageImpl(final FullData data, {super.key})
         centerTitle: true,
         leading: BackButton(
           onPressed: () {
-            Beamer.of(context).popToNamed('/');
+            context.go('/');
           },
         ),
       ),
@@ -154,7 +154,7 @@ class const _ShareRow(
         shape: const RoundedRectangleBorder(),
         alignment: Alignment.centerLeft,
       ),
-      onPressed: () => Beamer.of(context).beamToNamed('/editItem/${item.id}'),
+      onPressed: () => context.go('/analysis/editItem/${item.id}'),
       child: Row(
         children: [
           Expanded(

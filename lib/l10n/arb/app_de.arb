@@ -61,6 +61,7 @@
   "operationFailed": "Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.",
   "confirmSales": "Dieser Plan enthält Verkäufe. Möchtest du Guthaben und Mengen in Cash Balancer aktualisieren?",
   "targetTotalWarning": "Die Zielwerte ergeben zusammen keine 100 %.",
+  "saleProceedsWallet": "Verkaufserlös im Wallet behalten",
   "unallocatedCash": "Nicht zugewiesenes Guthaben",
   "additionalCash": "Zusätzliches Guthaben erforderlich",
   "tradeRequiresPrice": "Vor dem Anwenden einen positiven Stückpreis eingeben.",

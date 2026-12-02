@@ -41,14 +41,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.13.1"
-  beamer:
-    dependency: "direct main"
-    description:
-      name: beamer
-      sha256: "4abb83a74f27c84fd0b59675eb0f6448f5e0c431f857bd2d0bc244c52b15893b"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.7.0"
   bloc:
     dependency: "direct main"
     description:
@@ -397,6 +389,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.0"
+  go_router:
+    dependency: "direct main"
+    description:
+      name: go_router
+      sha256: "63582ac4bb8a81800633d3db895d1435adc3dfae5972da9830fb6cd21cd0b35a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "18.1.5"
   graphs:
     dependency: transitive
     description:

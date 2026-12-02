@@ -61,6 +61,7 @@
   "operationFailed": "无法保存更改，请重试。",
   "confirmSales": "此方案包含卖出。要应用方案并更新 Cash Balancer 中的余额和数量吗？",
   "targetTotalWarning": "目标比例之和不等于 100%。",
+  "saleProceedsWallet": "存放卖出所得的钱包",
   "unallocatedCash": "未分配资金",
   "additionalCash": "还需资金",
   "tradeRequiresPrice": "应用交易前，请设置大于零的单价。",

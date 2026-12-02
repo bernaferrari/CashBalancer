@@ -61,6 +61,7 @@
   "operationFailed": "변경사항을 저장하지 못했습니다. 다시 시도해 주세요.",
   "confirmSales": "이 계획에는 매도가 포함됩니다. Cash Balancer의 잔액과 수량을 업데이트할까요?",
   "targetTotalWarning": "목표의 합계가 100%가 아닙니다.",
+  "saleProceedsWallet": "매도 대금을 보관할 지갑",
   "unallocatedCash": "미배정 현금",
   "additionalCash": "추가로 필요한 현금",
   "tradeRequiresPrice": "거래를 적용하기 전에 양수인 단가를 설정하세요.",

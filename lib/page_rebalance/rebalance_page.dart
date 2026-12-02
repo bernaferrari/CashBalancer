@@ -1,5 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
-import 'package:beamer/beamer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../app/theme.dart';
@@ -7,6 +9,7 @@ import '../blocs/data_bloc.dart';
 import '../database/data.dart';
 import '../database/database.dart' show Item;
 import '../l10n/l10n.dart';
+import '../util/currency.dart';
 import '../util/numbers.dart';
 import '../util/wallet_colors.dart';
 import '../widgets/delete_actions.dart';
@@ -42,6 +45,9 @@ class _RebalancePageState extends State<RebalancePage> {
 
         final l = context.ledger;
         final currency = state.settings.currencySymbol;
+        final digits = currencyDigits(currency);
+        final scale = math.pow(10, digits).toDouble();
+        final wide = DialogScreenBase.supportsColumns(context);
         final buyOnly = state.settings.buyOnly;
 
         final parsedDeposit = double.tryParse(_amountController.text);
@@ -114,9 +120,7 @@ class _RebalancePageState extends State<RebalancePage> {
                 delta: activeDeltas[wallet.id] ?? 0,
                 targetPercent: wallet.targetPercent,
                 currency: currency,
-                onTap: () =>
-                    Beamer.of(context)
-                        .beamToNamed('/rebalance/editWallet/${wallet.id}'),
+                onTap: () => context.go('/rebalance/editWallet/${wallet.id}'),
               )
           else
             for (final item in targetedItems)
@@ -134,9 +138,7 @@ class _RebalancePageState extends State<RebalancePage> {
                 nextQuantity: item.isBalance ? null : changes[item]?.quantity,
                 targetPercent: item.targetPercent,
                 currency: currency,
-                onTap: () =>
-                    Beamer.of(context)
-                        .beamToNamed('/rebalance/editItem/${item.id}'),
+                onTap: () => context.go('/rebalance/editItem/${item.id}'),
               ),
         ];
         rows.sort((a, b) {
@@ -165,7 +167,7 @@ class _RebalancePageState extends State<RebalancePage> {
                 child: Text(context.l10n.reviewTrades),
               ),
           ],
-          children: [
+          sidePanel: [
             if (hasTargets) ...[
               _PlanTotals(plan: plan, currency: currency),
               const SizedBox(height: 12),
@@ -190,6 +192,7 @@ class _RebalancePageState extends State<RebalancePage> {
                           controller: _amountController,
                           label: context.l10n.amountToInvest,
                           onChanged: () => setState(() {}),
+                          decimalRange: digits,
                           prefix: currency,
                           size: 18,
                         ),
@@ -199,11 +202,14 @@ class _RebalancePageState extends State<RebalancePage> {
                   Row(
                     spacing: 6,
                     children: [
-                      for (final preset in const [100.0, 500.0, 1000.0])
+                      for (final preset
+                          in digits == 8
+                              ? const [0.001, 0.005, 0.01]
+                              : const [100.0, 500.0, 1000.0])
                         Expanded(
                           child: PresetChip(
                             label:
-                                '+${money(context, currency, preset, decimalDigits: 0)}',
+                                '+${money(context, currency, preset, decimalDigits: digits == 8 ? 3 : 0)}',
                             onPressed: () {
                               final current =
                                   double.tryParse(_amountController.text) ?? 0;
@@ -211,7 +217,9 @@ class _RebalancePageState extends State<RebalancePage> {
                               setState(() {
                                 _amountController.text = editableNumber(
                                   next < 1e15
-                                      ? double.parse(next.toStringAsFixed(2))
+                                      ? double.parse(
+                                          next.toStringAsFixed(digits),
+                                        )
                                       : next,
                                 );
                               });
@@ -248,17 +256,21 @@ class _RebalancePageState extends State<RebalancePage> {
                   ),
                   _Reveal(
                     child:
-                        buyOnly && autoFillCash != null && autoFillCash > 0.005
+                        buyOnly &&
+                            autoFillCash != null &&
+                            autoFillCash >= 0.5 / scale
                         ? _MinimumCashSuggestion(
                             amount: autoFillCash,
                             currency: currency,
                             applied:
                                 parsedDeposit != null &&
-                                (parsedDeposit - autoFillCash).abs() < 0.01,
+                                (parsedDeposit - autoFillCash).abs() <
+                                    1 / scale,
                             onUse: () => setState(() {
                               _amountController.text = editableNumber(
                                 autoFillCash < 1e15
-                                    ? (autoFillCash * 100).ceilToDouble() / 100
+                                    ? (autoFillCash * scale).ceilToDouble() /
+                                          scale
                                     : autoFillCash,
                               );
                             }),
@@ -269,6 +281,18 @@ class _RebalancePageState extends State<RebalancePage> {
               ),
             ),
             const SizedBox(height: 12),
+            if (wide && hasTargets) ...[
+              SectionLabel(context.l10n.allocationComparison),
+              LedgerCard(
+                child: _AllocationComparison(
+                  state: state,
+                  changes: changes,
+                  plan: plan,
+                ),
+              ),
+            ],
+          ],
+          children: [
             if (!hasTargets)
               LedgerCard(
                 padding: const EdgeInsets.all(20),
@@ -317,7 +341,7 @@ class _RebalancePageState extends State<RebalancePage> {
                   ],
                 ),
               ),
-            if (hasTargets)
+            if (hasTargets && !wide)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: LedgerCard(
@@ -355,6 +379,13 @@ class _RebalancePageState extends State<RebalancePage> {
     try {
       final cubit = context.read<DataCubit>();
       final currency = state.settings.currencySymbol;
+      var proceedsWallet = changes.keys
+          .firstWhere(
+            (item) => (plan.deltas[item.id] ?? 0) < 0,
+            orElse: () => changes.keys.first,
+          )
+          .walletId;
+      final cashName = context.l10n.unallocatedCash;
       final accepted = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -368,6 +399,27 @@ class _RebalancePageState extends State<RebalancePage> {
               children: [
                 Text(context.l10n.reviewTradeChanges),
                 _PlanTotals(plan: plan, currency: currency),
+                if (plan.saleProceeds > 0)
+                  DropdownButtonFormField<int>(
+                    initialValue: proceedsWallet,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: context.l10n.saleProceedsWallet,
+                    ),
+                    items: [
+                      for (final wallet in state.walletsMap.values)
+                        DropdownMenuItem(
+                          value: wallet.id,
+                          child: Text(
+                            wallet.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (id) {
+                      if (id != null) proceedsWallet = id;
+                    },
+                  ),
                 for (final entry
                     in changes.entries.toList()..sort((a, b) {
                       final aDelta = plan.deltas[a.key.id]!;
@@ -401,6 +453,7 @@ class _RebalancePageState extends State<RebalancePage> {
       if (!mounted || accepted != true) return;
       final current = cubit.state;
       if (current?.userId != state.userId ||
+          current?.settings.currencySymbol != currency ||
           current?.settings.buyOnly != state.settings.buyOnly ||
           current?.settings.relativeTarget != state.settings.relativeTarget) {
         throw StateError('Portfolio or rebalance mode changed');
@@ -408,6 +461,13 @@ class _RebalancePageState extends State<RebalancePage> {
       final undo = await cubit.db.applyTrades(
         state.allItems,
         plan.deltas,
+        proceeds: plan.saleProceeds > 0
+            ? (
+                amount: plan.saleProceeds,
+                walletId: proceedsWallet,
+                name: cashName,
+              )
+            : null,
         expectedWallets: state.walletsMap.values,
         expectedMode: (
           relativeTarget: state.settings.relativeTarget,
@@ -536,8 +596,16 @@ class const _AllocationComparison({
             color: item.colorIn(context),
             now: item.totalValue,
             after: changes[item]?.totalValue ?? item.totalValue,
-          )
-      else
+          ),
+      if (byItem && plan.saleProceeds > 0)
+        (
+          id: -1,
+          name: context.l10n.unallocatedCash,
+          color: context.ledger.muted,
+          now: 0.0,
+          after: plan.saleProceeds,
+        ),
+      if (!byItem)
         for (final wallet in state.walletsMap.values)
           (
             id: wallet.id,
@@ -593,7 +661,7 @@ class const _AllocationTile({
         padding: const EdgeInsets.fromLTRB(18, 13, 16, 13),
         child: Row(
           children: [
-            AssetMark(color: color, sell: delta <= -0.005),
+            AssetMark(color: color, sell: delta < 0),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

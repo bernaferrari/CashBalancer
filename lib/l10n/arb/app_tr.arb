@@ -61,6 +61,7 @@
   "operationFailed": "Değişiklik kaydedilemedi. Tekrar deneyin.",
   "confirmSales": "Bu plan satış içeriyor. Cash Balancer içindeki bakiyeler ve miktarlar güncellensin mi?",
   "targetTotalWarning": "Hedeflerin toplamı %100 değil.",
+  "saleProceedsWallet": "Satış gelirinin tutulacağı cüzdan",
   "unallocatedCash": "Ayrılmamış nakit",
   "additionalCash": "Gereken ek nakit",
   "tradeRequiresPrice": "İşlemleri uygulamadan önce pozitif birim fiyat girin.",

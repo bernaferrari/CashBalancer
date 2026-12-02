@@ -81,6 +81,7 @@
   "operationFailed": "Couldn't save the change. Please try again.",
   "confirmSales": "This plan includes sales. Apply the plan to update your balances and quantities? This records changes in Cash Balancer.",
   "targetTotalWarning": "Targets don't add up to 100%.",
+  "saleProceedsWallet": "Keep sale proceeds in wallet",
   "unallocatedCash": "Unallocated cash",
   "additionalCash": "Additional cash needed",
   "tradeRequiresPrice": "Set a positive unit price before applying these trades.",

@@ -202,6 +202,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetTotalWarning => 'Targets don\'t add up to 100%.';
 
   @override
+  String get saleProceedsWallet => 'Keep sale proceeds in wallet';
+
+  @override
   String get unallocatedCash => 'Unallocated cash';
 
   @override

@@ -197,6 +197,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get targetTotalWarning => '目标比例之和不等于 100%。';
 
   @override
+  String get saleProceedsWallet => '存放卖出所得的钱包';
+
+  @override
   String get unallocatedCash => '未分配资金';
 
   @override

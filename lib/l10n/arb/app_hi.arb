@@ -61,6 +61,7 @@
   "operationFailed": "बदलाव सहेजा नहीं जा सका। फिर से कोशिश करें।",
   "confirmSales": "इस योजना में बिक्री शामिल है। क्या Cash Balancer में शेष और मात्रा अपडेट करें?",
   "targetTotalWarning": "लक्ष्यों का योग 100% नहीं है।",
+  "saleProceedsWallet": "बिक्री की राशि के लिए वॉलेट",
   "unallocatedCash": "बिना आवंटन की नकदी",
   "additionalCash": "अतिरिक्त नकदी चाहिए",
   "tradeRequiresPrice": "लेन-देन लागू करने से पहले शून्य से अधिक इकाई मूल्य दर्ज करें।",

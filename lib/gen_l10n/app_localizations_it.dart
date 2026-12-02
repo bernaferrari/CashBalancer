@@ -204,6 +204,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get targetTotalWarning => 'Gli obiettivi non sommano al 100%.';
 
   @override
+  String get saleProceedsWallet => 'Portafoglio per il ricavato delle vendite';
+
+  @override
   String get unallocatedCash => 'Liquidità non assegnata';
 
   @override
