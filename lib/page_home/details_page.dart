@@ -439,6 +439,7 @@ class const GroupCard({
                           padding: const EdgeInsets.only(right: 6),
                           child: DeltaText(
                             delta: delta,
+                            net: true,
                             currency: settings.currencySymbol,
                           ),
                         ),

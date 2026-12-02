@@ -364,4 +364,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String tradeEstimatesForDeposit(String amount) {
     return 'अनुमानित लेन-देन की गणना $amount की नई राशि के आधार पर की गई है।';
   }
+
+  @override
+  String get temporaryStorageWarning =>
+      'अस्थायी संग्रहण। पेज रीफ़्रेश करने या बंद करने पर बदलाव मिट जाएँगे। इन्हें रखने के लिए सेटिंग से बैकअप निर्यात करें।';
+
+  @override
+  String get assetEditConflict =>
+      'इस संपत्ति में कहीं और बदलाव हुआ है। मौजूदा मान देखने के लिए इसे फिर खोलें।';
+
+  @override
+  String get netBuy => 'शुद्ध खरीद';
+
+  @override
+  String get netSell => 'शुद्ध बिक्री';
 }

@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -167,7 +169,7 @@ class _AppState extends State<App> {
           final db = RepositoryProvider.of<Database>(context);
           return DataCubit(db);
         },
-        child: BlocSelector<DataCubit, FullData?, (ThemeMode, Locale?)>(
+        child: BlocSelector<DataCubit, FullData?, (ThemeMode, Locale?, bool)>(
           selector: (state) {
             final themeMode = switch (state?.settings.themeMode) {
               1 => ThemeMode.light,
@@ -178,7 +180,7 @@ class _AppState extends State<App> {
             final locale = (langCode != null && langCode.isNotEmpty)
                 ? Locale(langCode)
                 : null;
-            return (themeMode, locale);
+            return (themeMode, locale, state?.temporaryStorage ?? false);
           },
           builder: (context, appPrefs) => MaterialApp.router(
             themeMode: appPrefs.$1,
@@ -189,7 +191,41 @@ class _AppState extends State<App> {
               value: Theme.of(context).brightness == Brightness.dark
                   ? SystemUiOverlayStyle.light
                   : SystemUiOverlayStyle.dark,
-              child: child!,
+              child: appPrefs.$3
+                  ? Column(
+                      // The Navigator blocks semantics painted before its route.
+                      verticalDirection: VerticalDirection.up,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: child!),
+                        Material(
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          child: SafeArea(
+                            bottom: false,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Semantics(
+                                container: true,
+                                excludeSemantics: true,
+                                role: SemanticsRole.status,
+                                label: context.l10n.temporaryStorageWarning,
+                                liveRegion: true,
+                                child: Text(
+                                  context.l10n.temporaryStorageWarning,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onErrorContainer,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : child!,
             ),
             localizationsDelegates: [
               AppLocalizations.delegate,

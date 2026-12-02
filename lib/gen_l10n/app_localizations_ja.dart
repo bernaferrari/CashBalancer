@@ -354,4 +354,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String tradeEstimatesForDeposit(String amount) {
     return '取引の見積もりは追加資金 $amount を前提としています。';
   }
+
+  @override
+  String get temporaryStorageWarning =>
+      '一時保存中です。ページを再読み込みするか閉じると変更が失われます。設定からバックアップを書き出してください。';
+
+  @override
+  String get assetEditConflict => 'この資産は別の場所で変更されました。開き直して最新の値を確認してください。';
+
+  @override
+  String get netBuy => '買い越し';
+
+  @override
+  String get netSell => '売り越し';
 }

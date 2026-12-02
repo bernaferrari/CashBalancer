@@ -365,4 +365,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String tradeEstimatesForDeposit(String amount) {
     return 'Оценка сделок рассчитана исходя из пополнения на $amount.';
   }
+
+  @override
+  String get temporaryStorageWarning =>
+      'Временное хранилище. При обновлении или закрытии страницы изменения будут потеряны. Сохраните резервную копию в настройках.';
+
+  @override
+  String get assetEditConflict =>
+      'Актив изменён в другом месте. Откройте его заново, чтобы проверить текущие значения.';
+
+  @override
+  String get netBuy => 'Чистая покупка';
+
+  @override
+  String get netSell => 'Чистая продажа';
 }

@@ -365,4 +365,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String tradeEstimatesForDeposit(String amount) {
     return 'İşlem tahminleri $amount ek nakit üzerinden hesaplanır.';
   }
+
+  @override
+  String get temporaryStorageWarning =>
+      'Geçici depolama kullanılıyor. Sayfayı yenilerseniz veya kapatırsanız değişiklikler kaybolur. Saklamak için ayarlardan yedek alın.';
+
+  @override
+  String get assetEditConflict =>
+      'Bu varlık başka bir yerde değiştirildi. Güncel değerleri görmek için yeniden açın.';
+
+  @override
+  String get netBuy => 'Net alış';
+
+  @override
+  String get netSell => 'Net satış';
 }

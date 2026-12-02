@@ -131,19 +131,23 @@ test('paste a grouped price and get a named confirmation when moving the asset',
   await total(page, /11,260/).waitFor();
 
   await page.getByRole('button', {name: /^S&P 500 ETF/}).click();
+  await page.getByRole('textbox', {name: 'Unit price'}).fill('5100');
+  await button(page, 'Move').click();
+  await button(page, 'Back').click();
+  assert.equal(await page.getByRole('textbox', {name: 'Unit price'}).inputValue(), '5100');
   await button(page, 'Move').click();
   await page.getByRole('heading', {name: 'Move "S&P 500 ETF"'}).waitFor();
   assert.equal(await button(page, 'Save').isDisabled(), true);
   await page.getByRole('button', {name: /^CRYPTO/}).click();
   await button(page, 'Save').click();
   await page.getByText('Moved S&P 500 ETF to Crypto', {exact: true}).first().waitFor();
-  await total(page, /11,260/).waitFor();
+  await total(page, /11,360/).waitFor();
 
   await settings(page);
   const wallets = JSON.parse(await download(page)).portfolios[0].wallets;
   const moved = wallets.find(wallet => wallet.name === 'Crypto').items
     .find(item => item.name === 'S&P 500 ETF');
-  assert.equal(moved.price, 5000);
+  assert.equal(moved.price, 5100);
   assert.equal(wallets.find(wallet => wallet.name === 'Stocks').items
     .some(item => item.name === 'S&P 500 ETF'), false);
 }));
@@ -378,3 +382,45 @@ test('Back and Save return an asset opened from All items to the list', t => wit
     await page.getByRole('heading', {name: 'All items', exact: true}).waitFor();
   }
 }));
+
+test('temporary storage warns before entry and keeps the warning in Settings', async t => {
+  const page = await browser.newPage({locale: 'en-US'});
+  t.after(() => page.close());
+  await page.route('**/drift_worker.js', route => route.abort());
+  await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', {value: undefined}));
+  await page.goto(origin);
+  await page.locator('flt-semantics-placeholder').evaluate(element => element.click());
+  await button(page, 'Load sample portfolio').waitFor();
+  const warning = page.getByRole('status', {name: /Temporary storage.*Export a backup/});
+  await warning.waitFor({state: 'attached'});
+  await button(page, 'Load sample portfolio').click();
+  await total(page, /10,460/).waitFor();
+  await settings(page);
+  await warning.waitFor({state: 'attached'});
+  assert.equal(JSON.parse(await download(page)).portfolios[0].wallets.length, 3);
+});
+
+test('a rename preserves a price edited in another tab', async t => {
+  const context = await browser.newContext({locale: 'en-US', acceptDownloads: true});
+  t.after(() => context.close());
+  async function openTab() {
+    const page = await context.newPage();
+    await page.goto(origin);
+    await page.locator('flt-semantics-placeholder').evaluate(element => element.click());
+    return page;
+  }
+  const editor = await openTab();
+  await button(editor, 'Load sample portfolio').click();
+  await editor.getByRole('button', {name: /^S&P 500 ETF/}).click();
+  const quotes = await openTab();
+  await button(quotes, 'Update price').first().click();
+  await quotes.getByRole('textbox', {name: 'Unit price'}).fill('5000');
+  await button(quotes, 'Save').click();
+  await total(quotes, /11,260/).waitFor();
+  await editor.getByRole('textbox', {name: 'Name', exact: true}).fill('Renamed ETF');
+  await button(editor, 'Save').click();
+  await total(editor, /11,260/).waitFor();
+  await settings(editor);
+  const stocks = JSON.parse(await download(editor)).portfolios[0].wallets.find(w => w.name === 'Stocks');
+  assert.equal(stocks.items.find(i => i.name === 'Renamed ETF').price, 5000);
+});

@@ -109,5 +109,9 @@
   "reviewTradeChanges": "プランを適用すると、Cash Balancer の残高と数量が更新されます。",
   "tradesApplied": "取引を適用しました",
   "allocationComparison": "配分の比較",
-  "tradeEstimatesForDeposit": "取引の見積もりは追加資金 {amount} を前提としています。"
+  "tradeEstimatesForDeposit": "取引の見積もりは追加資金 {amount} を前提としています。",
+  "temporaryStorageWarning": "一時保存中です。ページを再読み込みするか閉じると変更が失われます。設定からバックアップを書き出してください。",
+  "assetEditConflict": "この資産は別の場所で変更されました。開き直して最新の値を確認してください。",
+  "netBuy": "買い越し",
+  "netSell": "売り越し"
 }

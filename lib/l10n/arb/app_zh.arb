@@ -109,5 +109,9 @@
   "reviewTradeChanges": "应用此计划将更新 Cash Balancer 中的余额和数量。",
   "tradesApplied": "交易已应用",
   "allocationComparison": "配置对比",
-  "tradeEstimatesForDeposit": "交易估算以新增资金 {amount} 为基准。"
+  "tradeEstimatesForDeposit": "交易估算以新增资金 {amount} 为基准。",
+  "temporaryStorageWarning": "正在使用临时存储。刷新或关闭此页面将丢失更改。请在设置中导出备份以保留数据。",
+  "assetEditConflict": "此资产已在其他位置更改。请重新打开以查看最新数值。",
+  "netBuy": "净买入",
+  "netSell": "净卖出"
 }

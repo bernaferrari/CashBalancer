@@ -98,6 +98,36 @@ double? minimumBuyOnlyCash(Iterable<Holding> holdings, double total) {
   return cost <= cash + 0.000001 ? cash : null;
 }
 
+/// Multiply the decimal values entered for price and quantity before rounding
+/// to a double. Binary multiplication can put an exact cent one ULP below the
+/// sell limit (for example 3 × 4.10).
+double holdingValue(double price, double quantity) {
+  if (price == 1 ||
+      quantity == 1 ||
+      price == 0 ||
+      quantity == 0 ||
+      !price.isFinite ||
+      !quantity.isFinite) {
+    return price * quantity;
+  }
+
+  (BigInt, int) decimalParts(double value) {
+    final parts = value.toString().toLowerCase().split('e');
+    final mantissa = parts.first;
+    final decimal = mantissa.indexOf('.');
+    final places = decimal < 0 ? 0 : mantissa.length - decimal - 1;
+    final exponent = parts.length == 2 ? int.parse(parts.last) : 0;
+    return (
+      BigInt.parse(mantissa.replaceAll('.', ''), radix: 10),
+      exponent - places,
+    );
+  }
+
+  final (a, aExponent) = decimalParts(price);
+  final (b, bExponent) = decimalParts(quantity);
+  return double.parse('${a * b}e${aExponent + bExponent}');
+}
+
 double? quantityAfterTrade(double price, double value, double delta) =>
     price > 0 ? math.max(0, value + delta) / price : null;
 

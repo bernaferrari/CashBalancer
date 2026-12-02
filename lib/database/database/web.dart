@@ -9,7 +9,8 @@ import 'package:drift/web.dart' show DriftWebStorage;
 import '../database.dart';
 
 Database constructDb({bool logStatements = false}) {
-  return Database(
+  late final Database database;
+  database = Database(
     LazyDatabase(() async {
       final result = await WasmDatabase.open(
         databaseName: 'db',
@@ -31,7 +32,10 @@ Database constructDb({bool logStatements = false}) {
         sqlite3Uri: Uri.parse('sqlite3.wasm'),
         driftWorkerUri: Uri.parse('drift_worker.js'),
       );
+      database.temporaryStorage =
+          result.chosenImplementation == WasmStorageImplementation.inMemory;
       return result.resolvedExecutor;
     }),
   );
+  return database;
 }

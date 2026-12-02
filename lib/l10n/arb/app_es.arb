@@ -109,5 +109,9 @@
   "reviewTradeChanges": "Al aplicar el plan se actualizan los saldos y las cantidades en Cash Balancer.",
   "tradesApplied": "Operaciones aplicadas",
   "allocationComparison": "Comparación de la asignación",
-  "tradeEstimatesForDeposit": "Las operaciones estimadas se basan en una aportación de {amount}."
+  "tradeEstimatesForDeposit": "Las operaciones estimadas se basan en una aportación de {amount}.",
+  "temporaryStorageWarning": "Almacenamiento temporal. Al recargar o cerrar la página se perderán los cambios. Exporta una copia en Ajustes para conservarlos.",
+  "assetEditConflict": "Este activo ha cambiado. Vuelve a abrirlo para revisar los valores actuales.",
+  "netBuy": "Compra neta",
+  "netSell": "Venta neta"
 }

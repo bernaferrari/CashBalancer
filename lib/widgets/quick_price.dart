@@ -1,3 +1,5 @@
+import '../page_rebalance/rebalance_plan.dart' show holdingValue;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,22 +58,31 @@ class _QuickPriceDialogState extends State<_QuickPriceDialog> {
     if (saving || !form.currentState!.validate()) return;
     setState(() => saving = true);
     try {
-      await widget.db.updatePrice(
-        widget.item.id,
-        double.parse(controller.text),
+      await widget.db.updateItem(
+        item: widget.item,
+        name: widget.item.name,
+        price: controller.text,
+        target: widget.item.targetPercent.toString(),
       );
       if (mounted) Navigator.pop(context);
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       setState(() => saving = false);
-      showErrorSnackbar(context, context.l10n.operationFailed);
+      showErrorSnackbar(
+        context,
+        error is AssetEditConflict
+            ? context.l10n.assetEditConflict
+            : context.l10n.operationFailed,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final price = double.tryParse(controller.text);
-    final total = price == null ? null : price * widget.item.quantity;
+    final total = price == null
+        ? null
+        : holdingValue(price, widget.item.quantity);
     final currency =
         context.read<DataCubit>().state?.settings.currencySymbol ?? '\$';
     return AlertDialog(
@@ -105,7 +116,7 @@ class _QuickPriceDialogState extends State<_QuickPriceDialog> {
                 return price == null ||
                         !price.isFinite ||
                         price < 0 ||
-                        !(price * widget.item.quantity).isFinite
+                        !(holdingValue(price, widget.item.quantity)).isFinite
                     ? context.l10n.invalidValue
                     : null;
               },
@@ -115,7 +126,7 @@ class _QuickPriceDialogState extends State<_QuickPriceDialog> {
               const SizedBox(height: 12),
               Text(
                 '${formatQuantity(context, widget.item.quantity)} × '
-                '${money(context, currency, price!)} = '
+                '${formatUnitPrice(price!, Localizations.localeOf(context).toString(), currency)} = '
                 '${money(context, currency, total)}',
                 textAlign: TextAlign.right,
                 style: figures(12.5, color: context.ledger.muted),

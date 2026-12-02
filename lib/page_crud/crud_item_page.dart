@@ -1,7 +1,9 @@
+import '../page_rebalance/rebalance_plan.dart' show holdingValue;
 import '../widgets/delete_actions.dart';
 import '../util/numbers.dart';
 
-import 'package:go_router/go_router.dart';
+import 'move_item_page.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -32,6 +34,7 @@ class const CRUDItemPage({
 }
 
 class _CRUDItemPageState extends State<CRUDItemPage> {
+  late final Item? _originalItem;
   bool _saving = false;
   late bool _isBalance = widget.previousItem?.isBalance ?? false;
   ({String unitPrice, String balance})? _lastCashConversion;
@@ -62,6 +65,7 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
   @override
   void initState() {
     super.initState();
+    _originalItem = widget.previousItem;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       onChanged();
     });
@@ -101,9 +105,7 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
         appBarActions: [
           if (widget.previousItem != null)
             IconButton(
-              onPressed: () {
-                context.go('/moveItem/${widget.previousItem!.id}');
-              },
+              onPressed: _saving ? null : _chooseDestination,
               icon: const Icon(Icons.drive_file_move_outline),
               tooltip: context.l10n.move,
             ),
@@ -195,7 +197,7 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
     if (isBalance) {
       final balance = amount == null || quantity == null
           ? null
-          : amount * quantity;
+          : holdingValue(amount, quantity);
       if (quantity == null ||
           !quantity.isFinite ||
           quantity < 0 ||
@@ -355,7 +357,30 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
     );
   }
 
-  Future<void> onSubmit([String? value]) async {
+  Future<void> _chooseDestination() async {
+    if (!_formKey.currentState!.validate()) return;
+    final cubit = context.read<DataCubit>();
+    final data = cubit.state!;
+    final item = data.allItems
+        .where((item) => item.id == _originalItem!.id)
+        .firstOrNull;
+    if (item == null) return;
+    final wallet = await Navigator.of(context).push<WalletData>(
+      MaterialPageRoute(
+        builder: (_) => MoveItemPage(
+          bloc: cubit,
+          item: item,
+          wallets: data.walletsMap.values.toList(),
+          selectOnly: true,
+        ),
+      ),
+    );
+    if (mounted && wallet != null) await _save(wallet);
+  }
+
+  Future<void> onSubmit([String? value]) => _save(null);
+
+  Future<void> _save(WalletData? destination) async {
     if (!_saving && _formKey.currentState!.validate()) {
       setState(() => _saving = true);
       final isCreating = widget.previousItem == null;
@@ -376,7 +401,8 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
             )
           : await safeDbOperation(
               () => context.read<DataCubit>().db.updateItem(
-                item: widget.previousItem!,
+                item: _originalItem!,
+                walletId: destination?.id,
                 name: trimmedName,
                 price: moneyEditingController.text,
                 quantity: quantityEditingController.text,
@@ -389,8 +415,23 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
       if (mounted) {
         setState(() => _saving = false);
         result.when(
-          success: (_) => Navigator.of(context).pop(),
-          error: (error) => showErrorSnackbar(context, error),
+          success: (_) {
+            if (destination != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    context.l10n.assetMoved(trimmedName, destination.name),
+                  ),
+                ),
+              );
+            }
+            Navigator.of(context).pop();
+          },
+          error: (error) => showErrorSnackbar(context, switch (result) {
+            Failure<Object>(exception: AssetEditConflict()) =>
+              context.l10n.assetEditConflict,
+            _ => error,
+          }),
         );
       }
     }
@@ -402,7 +443,7 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
     final qty = _isBalance
         ? 1.0
         : double.tryParse(quantityEditingController.text) ?? 1;
-    final moneyValue = unitPrice * qty;
+    final moneyValue = holdingValue(unitPrice, qty);
     final data = context.read<DataCubit>().state;
     final currentTotal = data?.settings.relativeTarget == true
         ? data!.walletsMap[widget.walletId]?.totalValue ?? 0
@@ -424,7 +465,7 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
     final l = context.ledger;
     final price = double.tryParse(moneyEditingController.text);
     final quantity = double.tryParse(quantityEditingController.text) ?? 1;
-    final total = price == null ? null : price * quantity;
+    final total = price == null ? null : holdingValue(price, quantity);
     if (price == null || total == null || !total.isFinite) {
       return Text(
         context.l10n.unitPriceHelper,
@@ -437,7 +478,7 @@ class _CRUDItemPageState extends State<CRUDItemPage> {
           TextSpan(
             text:
                 '${formatQuantity(context, quantity)} × '
-                '${money(context, widget.currency, price)} = ',
+                '${formatUnitPrice(price, Localizations.localeOf(context).toString(), widget.currency)} = ',
           ),
           TextSpan(
             text: money(context, widget.currency, total),

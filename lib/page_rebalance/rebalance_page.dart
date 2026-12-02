@@ -50,67 +50,27 @@ class _RebalancePageState extends State<RebalancePage> {
         final wide = DialogScreenBase.supportsColumns(context);
         final buyOnly = state.settings.buyOnly;
 
-        final parsedDeposit = double.tryParse(_amountController.text);
-        final explicitDeposit =
-            _amountController.text.isEmpty ||
-            (parsedDeposit != null &&
-                parsedDeposit.isFinite &&
-                parsedDeposit >= 0 &&
-                (state.totalValue + parsedDeposit).isFinite);
-        final deposit = parsedDeposit != null && explicitDeposit
-            ? parsedDeposit
-            : 0.0;
-        final byItem = state.hasAssetTargets;
-        final relative = state.settings.relativeTarget && byItem;
-        final targetedItems = state.allItems.where(
-          (item) => item.targetPercent >= 0,
-        );
-        final targetedWallets = state.walletsMap.values.where(
-          (wallet) => wallet.targetPercent >= 0,
-        );
-        final hasTargets = byItem || targetedWallets.isNotEmpty;
-        final holdings = byItem ? state.assetHoldings : state.walletHoldings;
-        final autoFillCash = relative
-            ? null
-            : minimumBuyOnlyCash(holdings, state.totalValue);
-        final plan = state.rebalance(deposit);
+        final preview = RebalancePreview(state, _amountController.text);
+        final plan = preview.plan;
+        final changes = preview.changes;
         final activeDeltas = plan.deltas;
-        final changes = {
-          for (final item in targetedItems)
-            if ((activeDeltas[item.id] ?? 0) != 0)
-              item: item.afterTrade(activeDeltas[item.id]!),
-        };
-        final invalidTrade = changes.containsValue(null);
-        final walletTargetsIncomplete =
-            (relative || !byItem) &&
-            targetsIncomplete(
-              targetedWallets.map((wallet) => wallet.targetPercent),
-            );
-        final assetTargetsIncomplete =
-            !relative &&
-            byItem &&
-            targetsIncomplete(targetedItems.map((item) => item.targetPercent));
-
+        final hasTargets = preview.hasTargets;
+        final parsedDeposit = preview.parsedDeposit;
+        final autoFillCash = preview.minimumDeposit;
         final notices = [
-          if (!explicitDeposit || !plan.isFinite) context.l10n.invalidValue,
-          if (walletTargetsIncomplete)
+          if (preview.invalidAmount) context.l10n.invalidValue,
+          if (preview.incompleteWalletTargets)
             '${context.l10n.walletsLabel}: ${context.l10n.targetTotalWarning}',
-          if (assetTargetsIncomplete)
+          if (preview.incompleteAssetTargets)
             '${context.l10n.allItems}: ${context.l10n.targetTotalWarning}',
-          if (relative)
-            for (final wallet in state.walletsMap.values)
-              if (targetsIncomplete(
-                (state.walletsItems[wallet.id] ?? const <ItemData>[]).map(
-                  (item) => item.targetPercent,
-                ),
-              ))
-                '${wallet.name}: ${context.l10n.targetTotalWarning}',
-          if (invalidTrade) context.l10n.tradeRequiresPrice,
+          for (final name in preview.incompleteWalletNames)
+            '$name: ${context.l10n.targetTotalWarning}',
+          if (preview.invalidTrade) context.l10n.tradeRequiresPrice,
         ];
 
         final rows = <_AllocationTile>[
-          if (!byItem)
-            for (final wallet in targetedWallets)
+          if (!preview.byItem)
+            for (final wallet in preview.targetedWallets)
               _AllocationTile(
                 name: wallet.name,
                 color: walletSeed(wallet.colorName),
@@ -123,12 +83,12 @@ class _RebalancePageState extends State<RebalancePage> {
                 onTap: () => context.go('/rebalance/editWallet/${wallet.id}'),
               )
           else
-            for (final item in targetedItems)
+            for (final item in preview.targetedItems)
               _AllocationTile(
                 name: item.name,
                 color: item.colorIn(context),
                 share: () {
-                  final base = relative
+                  final base = preview.relative
                       ? state.walletsMap[item.walletId]?.totalValue ?? 0
                       : state.totalValue;
                   return base > 0 ? item.totalValue / base : 0.0;
@@ -156,12 +116,7 @@ class _RebalancePageState extends State<RebalancePage> {
           bottom: [
             if (changes.isNotEmpty)
               FilledButton(
-                onPressed:
-                    _applying ||
-                        !explicitDeposit ||
-                        !plan.isFinite ||
-                        invalidTrade ||
-                        plan.unallocated < 0
+                onPressed: _applying || !preview.canApply
                     ? null
                     : () => _reviewAndApply(state, plan, changes),
                 child: Text(context.l10n.reviewTrades),
@@ -668,39 +623,49 @@ class const _AllocationTile({
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(color: l.ink),
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(color: l.ink),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: DeltaText(
+                          delta: delta,
+                          currency: currency,
+                          size: 14,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 3),
-                  ShareText(share: share, targetPercent: targetPercent),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        '${context.l10n.now}  ${share.toPercent(Localizations.localeOf(context).toString())}',
+                        style: figures(13, color: l.ink),
+                      ),
+                      Text(
+                        '${context.l10n.dialogAssetTarget}  ${formatPercent(targetPercent, Localizations.localeOf(context).toString())}',
+                        style: figures(13, color: l.ink),
+                      ),
+                    ],
+                  ),
+                  if (nextQuantity != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${context.l10n.quantity}  ${_quantity(context, quantity)} → ${_quantity(context, nextQuantity!)}',
+                      style: figures(13, color: l.muted),
+                    ),
+                  ],
                 ],
               ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                DeltaText(delta: delta, currency: currency, size: 14),
-                if (nextQuantity != null) ...[
-                  const SizedBox(height: 3),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '${_quantity(context, quantity)}×'),
-                        towards(l),
-                        TextSpan(
-                          text: '${_quantity(context, nextQuantity!)}×',
-                          style: TextStyle(color: l.ink),
-                        ),
-                      ],
-                    ),
-                    style: figures(12, color: l.muted),
-                  ),
-                ],
-              ],
             ),
           ],
         ),

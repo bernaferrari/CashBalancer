@@ -353,4 +353,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String tradeEstimatesForDeposit(String amount) {
     return '交易估算以新增资金 $amount 为基准。';
   }
+
+  @override
+  String get temporaryStorageWarning =>
+      '正在使用临时存储。刷新或关闭此页面将丢失更改。请在设置中导出备份以保留数据。';
+
+  @override
+  String get assetEditConflict => '此资产已在其他位置更改。请重新打开以查看最新数值。';
+
+  @override
+  String get netBuy => '净买入';
+
+  @override
+  String get netSell => '净卖出';
 }

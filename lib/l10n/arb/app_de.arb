@@ -109,5 +109,9 @@
   "reviewTradeChanges": "Beim Anwenden des Plans werden Salden und Mengen in Cash Balancer aktualisiert.",
   "tradesApplied": "Transaktionen angewendet",
   "allocationComparison": "Aufteilung im Vergleich",
-  "tradeEstimatesForDeposit": "Die geschätzten Transaktionen gehen von einer Einzahlung von {amount} aus."
+  "tradeEstimatesForDeposit": "Die geschätzten Transaktionen gehen von einer Einzahlung von {amount} aus.",
+  "temporaryStorageWarning": "Temporärer Speicher. Beim Neuladen oder Schließen dieser Seite gehen Änderungen verloren. Exportiere unter Einstellungen eine Sicherung.",
+  "assetEditConflict": "Diese Anlage wurde an anderer Stelle geändert. Öffne sie erneut, um die aktuellen Werte zu prüfen.",
+  "netBuy": "Nettokauf",
+  "netSell": "Nettoverkauf"
 }

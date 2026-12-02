@@ -3,7 +3,7 @@ import '../page_rebalance/rebalance_plan.dart';
 import 'database.dart';
 
 extension ItemValueX on Item {
-  double get totalValue => price * quantity;
+  double get totalValue => holdingValue(price, quantity);
 
   Item? afterTrade(double delta) {
     final value = totalValue + delta;
@@ -49,6 +49,7 @@ class WalletData(Wallet wallet, final double totalValue) extends Wallet {
 }
 
 class const FullData({
+  final bool temporaryStorage = false,
   required final int userId,
   final String userName = '',
   final List<User> portfolios = const [],
@@ -108,6 +109,65 @@ class const FullData({
       decimalDigits: currencyDigits(settings.currencySymbol),
     );
   }
+}
+
+/// The preview and its eligibility checks share the same portfolio snapshot.
+class RebalancePreview(final FullData portfolio, final String amount) {
+  final double? parsedDeposit = double.tryParse(amount);
+  late final bool validDeposit =
+      amount.isEmpty ||
+      (parsedDeposit != null &&
+          parsedDeposit!.isFinite &&
+          parsedDeposit! >= 0 &&
+          (portfolio.totalValue + parsedDeposit!).isFinite);
+  late final plan = portfolio.rebalance(validDeposit ? parsedDeposit ?? 0 : 0);
+  late final targetedItems = portfolio.allItems
+      .where((item) => item.targetPercent >= 0)
+      .toList();
+  late final targetedWallets = portfolio.walletsMap.values
+      .where((wallet) => wallet.targetPercent >= 0)
+      .toList();
+  bool get byItem => targetedItems.isNotEmpty;
+  bool get relative => byItem && portfolio.settings.relativeTarget;
+  bool get hasTargets => byItem || targetedWallets.isNotEmpty;
+  late final changes = {
+    for (final item in targetedItems)
+      if (plan.deltas[item.id] case final delta? when delta != 0)
+        item: item.afterTrade(delta),
+  };
+  bool get invalidTrade => changes.containsValue(null);
+  bool get invalidAmount => !validDeposit || !plan.isFinite;
+  bool get canApply =>
+      changes.isNotEmpty &&
+      !invalidAmount &&
+      !invalidTrade &&
+      plan.unallocated >= 0;
+  bool get incompleteWalletTargets =>
+      (relative || !byItem) &&
+      targetsIncomplete(targetedWallets.map((wallet) => wallet.targetPercent));
+  bool get incompleteAssetTargets =>
+      !relative &&
+      byItem &&
+      targetsIncomplete(targetedItems.map((item) => item.targetPercent));
+  Iterable<String> get incompleteWalletNames sync* {
+    if (!relative) return;
+    for (final wallet in portfolio.walletsMap.values) {
+      if (targetsIncomplete(
+        (portfolio.walletsItems[wallet.id] ?? const <ItemData>[]).map(
+          (item) => item.targetPercent,
+        ),
+      )) {
+        yield wallet.name;
+      }
+    }
+  }
+
+  double? get minimumDeposit => !portfolio.settings.buyOnly || relative
+      ? null
+      : minimumBuyOnlyCash(
+          byItem ? portfolio.assetHoldings : portfolio.walletHoldings,
+          portfolio.totalValue,
+        );
 }
 
 class const SettingsData({

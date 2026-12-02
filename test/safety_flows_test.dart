@@ -56,6 +56,54 @@ void main() {
     },
   );
 
+  test(
+    'an edit merges independent fields and rolls back a conflicting move',
+    () async {
+      final user = await db.getDefaultUser();
+      await db.seedSamplePortfolio(user);
+      final state = await db.watchWallets(user).first;
+      final original = state.allItems.firstWhere((i) => i.name == 'AAPL');
+      final destination = state.walletsMap.keys.firstWhere(
+        (id) => id != original.walletId,
+      );
+      await db.updatePrice(original.id, 300);
+
+      Future<bool> save(String price, {int? wallet}) => db.updateItem(
+        item: original,
+        name: 'Apple',
+        price: price,
+        target: original.targetPercent.toString(),
+        walletId: wallet,
+      );
+      await expectLater(
+        save('250', wallet: destination),
+        throwsA(isA<AssetEditConflict>()),
+      );
+      expect(
+        (await db.getItemFromId(original.id))!.walletId,
+        original.walletId,
+      );
+      await save(original.price.toString(), wallet: destination);
+      final saved = (await db.getItemFromId(original.id))!;
+      expect(
+        (saved.name, saved.price, saved.walletId),
+        ('Apple', 300.0, destination),
+      );
+
+      await expectLater(
+        db.updateItem(
+          item: original,
+          name: original.name,
+          price: '1760',
+          target: original.targetPercent.toString(),
+          isBalance: true,
+        ),
+        throwsA(isA<AssetEditConflict>()),
+      );
+      expect(await db.getItemFromId(original.id), saved);
+    },
+  );
+
   test('v1 portfolios retain their rows on schema upgrade', () async {
     await db.close();
     db = Database(

@@ -59,6 +59,8 @@ class Items extends Table {
   RealColumn get targetPercent => real()();
 }
 
+class const AssetEditConflict() implements Exception {}
+
 @DriftDatabase(
   tables: [Users, Wallets, Items],
   queries: {
@@ -68,6 +70,8 @@ class Items extends Table {
 class Database(super.e) extends _$Database {
   @override
   int get schemaVersion => 4;
+
+  bool temporaryStorage = false;
 
   @override
   MigrationStrategy get migration {
@@ -219,6 +223,7 @@ class Database(super.e) extends _$Database {
         );
 
         return FullData(
+          temporaryStorage: temporaryStorage,
           userId: userId,
           userName: currentUser?.name ?? '',
           portfolios: usersList,
@@ -303,22 +308,69 @@ class Database(super.e) extends _$Database {
     required String target,
     String? quantity,
     bool? isBalance,
-  }) {
-    final parsedQty = quantity == null
+    int? walletId,
+  }) => transaction(() async {
+    final current = await getItemFromId(item.id);
+    if (current == null ||
+        current.backupId != item.backupId ||
+        current.userId != item.userId) {
+      throw const AssetEditConflict();
+    }
+    T merge<T>(T original, T stored, T draft) {
+      if (draft == original) return stored;
+      if (stored != original && stored != draft) {
+        throw const AssetEditConflict();
+      }
+      return draft;
+    }
+
+    final balance = isBalance ?? item.isBalance;
+    final draftPrice = double.parse(price);
+    final draftQuantity = balance
+        ? 1.0
+        : quantity == null
         ? item.quantity
         : quantity.trim().isEmpty
         ? 1.0
         : double.parse(quantity);
-    return update(items).replace(
-      item.copyWith(
-        name: name,
-        quantity: (isBalance ?? item.isBalance) ? 1 : parsedQty,
-        isBalance: isBalance ?? item.isBalance,
-        price: double.parse(price),
-        targetPercent: double.tryParse(target) ?? -1,
-      ),
+    // A mode change reinterprets both numeric fields.
+    if ((balance != item.isBalance &&
+            (current.price != item.price ||
+                current.quantity != item.quantity)) ||
+        (current.isBalance != item.isBalance &&
+            (draftPrice != item.price || draftQuantity != item.quantity))) {
+      throw const AssetEditConflict();
+    }
+    final destination = merge(
+      item.walletId,
+      current.walletId,
+      walletId ?? item.walletId,
     );
-  }
+    if (destination != current.walletId &&
+        await (select(wallets)..where(
+                  (w) =>
+                      w.id.equals(destination) &
+                      w.userId.equals(current.userId),
+                ))
+                .getSingleOrNull() ==
+            null) {
+      throw const AssetEditConflict();
+    }
+    final next = current.copyWith(
+      name: merge(item.name, current.name, name),
+      isBalance: merge(item.isBalance, current.isBalance, balance),
+      quantity: merge(item.quantity, current.quantity, draftQuantity),
+      price: merge(item.price, current.price, draftPrice),
+      targetPercent: merge(
+        item.targetPercent,
+        current.targetPercent,
+        double.tryParse(target) ?? -1,
+      ),
+      walletId: destination,
+    );
+    if (!next.totalValue.isFinite) throw const AssetEditConflict();
+    return update(items).replace(next);
+  });
 
   Future<Future<void> Function()> applyTrades(
     Iterable<Item> holdings,

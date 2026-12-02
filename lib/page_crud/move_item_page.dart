@@ -15,6 +15,7 @@ class const MoveItemPage({
   required final DataCubit bloc,
   required final ItemData item,
   required final List<WalletData> wallets,
+  final bool selectOnly = false,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -126,6 +127,10 @@ class _MoveItemPageState extends State<MoveItemPage> {
 
   Future<void> _move(WalletData destination) async {
     if (_saving) return;
+    if (widget.selectOnly) {
+      Navigator.of(context).pop(destination);
+      return;
+    }
     setState(() => _saving = true);
     final item = widget.item;
     final strings = context.l10n;

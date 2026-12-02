@@ -1,8 +1,54 @@
+import 'package:cash_balancer/database/data.dart';
+import 'package:cash_balancer/database/database.dart';
 import 'package:cash_balancer/page_rebalance/rebalance_plan.dart';
 import 'package:cash_balancer/util/numbers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'a decimal-priced liquidation settles in full and leaves zero units',
+    () {
+      const asset = Item(
+        id: 1,
+        name: 'Stock',
+        userId: 1,
+        walletId: 1,
+        price: 4.10,
+        quantity: 3,
+        targetPercent: 0,
+        isBalance: false,
+      );
+      final holding = ItemData(item: asset, colorName: 'sky');
+      final state = FullData(
+        userId: 1,
+        totalValue: holding.totalValue,
+        allItems: [holding],
+        walletsItems: {
+          1: [holding],
+        },
+        walletsMap: const {},
+        settings: const SettingsData(
+          relativeTarget: false,
+          currencySymbol: r'$',
+          sortBy: 0,
+        ),
+      );
+      final preview = RebalancePreview(state, '');
+      expect(preview.canApply, isTrue);
+      expect(preview.plan.sells, 12.30);
+      expect(preview.changes[holding]!.quantity, 0);
+      expect(RebalancePreview(state, 'invalid').canApply, isFalse);
+      expect(holdingValue(0.29, 0.3), 0.087);
+      expect(holdingValue(1e-18, 3e12), 0.000003);
+    },
+  );
+
+  test('unit quotes keep sub-cent precision and local currency placement', () {
+    expect(formatUnitPrice(0.004, 'en', r'$'), r'$0.004');
+    expect(formatUnitPrice(2, 'en', r'$'), r'$2.00');
+    expect(formatUnitPrice(0.004, 'de', '€'), '0,004\u00a0€');
+  });
+
   test('bitcoin trades preserve satoshis in settlement and display', () {
     const holdings = [
       (id: 1, value: 0.008, target: 50.0),

@@ -109,5 +109,9 @@
   "reviewTradeChanges": "Planı uygulamak Cash Balancer’daki bakiyeleri ve miktarları günceller.",
   "tradesApplied": "İşlemler uygulandı",
   "allocationComparison": "Dağılım karşılaştırması",
-  "tradeEstimatesForDeposit": "İşlem tahminleri {amount} ek nakit üzerinden hesaplanır."
+  "tradeEstimatesForDeposit": "İşlem tahminleri {amount} ek nakit üzerinden hesaplanır.",
+  "temporaryStorageWarning": "Geçici depolama kullanılıyor. Sayfayı yenilerseniz veya kapatırsanız değişiklikler kaybolur. Saklamak için ayarlardan yedek alın.",
+  "assetEditConflict": "Bu varlık başka bir yerde değiştirildi. Güncel değerleri görmek için yeniden açın.",
+  "netBuy": "Net alış",
+  "netSell": "Net satış"
 }

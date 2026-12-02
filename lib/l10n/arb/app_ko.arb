@@ -109,5 +109,9 @@
   "reviewTradeChanges": "계획을 적용하면 Cash Balancer의 잔액과 수량이 업데이트됩니다.",
   "tradesApplied": "거래 적용 완료",
   "allocationComparison": "자산 배분 비교",
-  "tradeEstimatesForDeposit": "예상 거래 금액은 추가 자금 {amount}을 기준으로 계산됩니다."
+  "tradeEstimatesForDeposit": "예상 거래 금액은 추가 자금 {amount}을 기준으로 계산됩니다.",
+  "temporaryStorageWarning": "임시 저장 중입니다. 페이지를 새로 고치거나 닫으면 변경 사항이 사라집니다. 설정에서 백업을 내보내 보관하세요.",
+  "assetEditConflict": "다른 곳에서 이 자산을 변경했습니다. 다시 열어 최신 값을 확인하세요.",
+  "netBuy": "순매수",
+  "netSell": "순매도"
 }

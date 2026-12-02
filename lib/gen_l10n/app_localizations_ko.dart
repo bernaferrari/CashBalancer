@@ -355,4 +355,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String tradeEstimatesForDeposit(String amount) {
     return '예상 거래 금액은 추가 자금 $amount을 기준으로 계산됩니다.';
   }
+
+  @override
+  String get temporaryStorageWarning =>
+      '임시 저장 중입니다. 페이지를 새로 고치거나 닫으면 변경 사항이 사라집니다. 설정에서 백업을 내보내 보관하세요.';
+
+  @override
+  String get assetEditConflict => '다른 곳에서 이 자산을 변경했습니다. 다시 열어 최신 값을 확인하세요.';
+
+  @override
+  String get netBuy => '순매수';
+
+  @override
+  String get netSell => '순매도';
 }

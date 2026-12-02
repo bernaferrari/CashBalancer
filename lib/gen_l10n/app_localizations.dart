@@ -774,6 +774,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Trade estimates assume {amount} in new cash.'**
   String tradeEstimatesForDeposit(String amount);
+
+  /// No description provided for @temporaryStorageWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary storage. Reloading or closing this page will discard changes. Export a backup in Settings to keep them.'**
+  String get temporaryStorageWarning;
+
+  /// No description provided for @assetEditConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This asset changed elsewhere. Reopen it to review the latest values.'**
+  String get assetEditConflict;
+
+  /// No description provided for @netBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Net buy'**
+  String get netBuy;
+
+  /// No description provided for @netSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Net sell'**
+  String get netSell;
 }
 
 class _AppLocalizationsDelegate

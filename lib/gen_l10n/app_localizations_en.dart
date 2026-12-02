@@ -362,4 +362,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String tradeEstimatesForDeposit(String amount) {
     return 'Trade estimates assume $amount in new cash.';
   }
+
+  @override
+  String get temporaryStorageWarning =>
+      'Temporary storage. Reloading or closing this page will discard changes. Export a backup in Settings to keep them.';
+
+  @override
+  String get assetEditConflict =>
+      'This asset changed elsewhere. Reopen it to review the latest values.';
+
+  @override
+  String get netBuy => 'Net buy';
+
+  @override
+  String get netSell => 'Net sell';
 }

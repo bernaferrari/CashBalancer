@@ -38,6 +38,26 @@ String money(
   decimalDigits: decimalDigits,
 );
 
+/// Quote prices can use smaller increments than the currency settles in.
+String formatUnitPrice(double price, String locale, String currency) {
+  final digits = currencyDigits(currency);
+  final decimal = editableNumber(price).split('.');
+  if (decimal.length == 1 || decimal.last.length <= digits) {
+    return formatMoney(price, locale, currency);
+  }
+  if (price > 0 && price < 1e-12) {
+    final layout = NumberFormat.currency(locale: locale, symbol: currency);
+    final value = NumberFormat('0.######E0', locale).format(price);
+    return '${layout.positivePrefix}$value${layout.positiveSuffix}';
+  }
+  return formatMoney(
+    price,
+    locale,
+    currency,
+    decimalDigits: math.min(decimal.last.length, 12),
+  );
+}
+
 /// Formats a value already expressed as a percentage, such as 10 for 10%.
 String formatPercent(double value, String? locale, {int fractionDigits = 1}) {
   final formatter = NumberFormat.percentPattern(locale)

@@ -118,5 +118,9 @@
   "reviewTradeChanges": "Aplicar o plano atualiza os saldos e as quantidades no Cash Balancer.",
   "tradesApplied": "Operações aplicadas",
   "allocationComparison": "Comparação da alocação",
-  "tradeEstimatesForDeposit": "Os valores estimados consideram um aporte de {amount}."
+  "tradeEstimatesForDeposit": "Os valores estimados consideram um aporte de {amount}.",
+  "temporaryStorageWarning": "Armazenamento temporário. Recarregar ou fechar esta página descarta as alterações. Exporte um backup nas configurações para guardá-las.",
+  "assetEditConflict": "Este ativo foi alterado em outro lugar. Reabra-o para conferir os valores atuais.",
+  "netBuy": "Compra líquida",
+  "netSell": "Venda líquida"
 }

@@ -109,5 +109,9 @@
   "reviewTradeChanges": "Applicando il piano aggiorni i saldi e le quantità in Cash Balancer.",
   "tradesApplied": "Operazioni applicate",
   "allocationComparison": "Confronto delle allocazioni",
-  "tradeEstimatesForDeposit": "Le operazioni stimate considerano un versamento di {amount}."
+  "tradeEstimatesForDeposit": "Le operazioni stimate considerano un versamento di {amount}.",
+  "temporaryStorageWarning": "Archiviazione temporanea. Ricaricando o chiudendo la pagina perderai le modifiche. Esporta un backup dalle impostazioni per conservarle.",
+  "assetEditConflict": "Questa attività è stata modificata altrove. Riaprila per verificare i valori aggiornati.",
+  "netBuy": "Acquisto netto",
+  "netSell": "Vendita netta"
 }

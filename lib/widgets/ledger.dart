@@ -482,15 +482,19 @@ class const DeltaText({
   required final String currency,
   final double size = 13,
   final String? suffix,
+  final bool net = false,
   super.key,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.ledger;
     final hold = delta == 0;
+    final action = net
+        ? (delta > 0 ? context.l10n.netBuy : context.l10n.netSell)
+        : (delta > 0 ? context.l10n.buy : context.l10n.sell);
     final text = hold
         ? context.l10n.hold
-        : '${delta > 0 ? context.l10n.buy : context.l10n.sell} '
+        : '$action '
               '${money(context, currency, delta.abs())}';
     return Text(
       suffix == null ? text : '$text $suffix',

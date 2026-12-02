@@ -367,4 +367,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String tradeEstimatesForDeposit(String amount) {
     return 'Las operaciones estimadas se basan en una aportación de $amount.';
   }
+
+  @override
+  String get temporaryStorageWarning =>
+      'Almacenamiento temporal. Al recargar o cerrar la página se perderán los cambios. Exporta una copia en Ajustes para conservarlos.';
+
+  @override
+  String get assetEditConflict =>
+      'Este activo ha cambiado. Vuelve a abrirlo para revisar los valores actuales.';
+
+  @override
+  String get netBuy => 'Compra neta';
+
+  @override
+  String get netSell => 'Venta neta';
 }
