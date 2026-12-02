@@ -284,6 +284,7 @@ class _RebalancePageState extends State<RebalancePage> {
             if (wide && hasTargets) ...[
               SectionLabel(context.l10n.allocationComparison),
               LedgerCard(
+                padding: const EdgeInsets.all(16),
                 child: _AllocationComparison(
                   state: state,
                   changes: changes,

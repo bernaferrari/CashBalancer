@@ -285,8 +285,11 @@ test('portfolio and calculator show the same zero-deposit wallet-relative trades
   await sale.waitFor();
   await button(page, 'Invest & Rebalance').click();
   await sale.waitFor();
+  const after = page.getByRole('img', {name: /After.*First asset: 50%/});
+  await after.waitFor();
+  await page.setViewportSize({width: 390, height: 844});
   await page.getByRole('button', {name: /Allocation comparison/}).click();
-  await page.getByRole('img', {name: /After.*First asset: 50%/}).waitFor();
+  await after.waitFor();
 }));
 
 test('a balanced cent plan can be reviewed and applied at zero deposit', t => withApp(t, async page => {
