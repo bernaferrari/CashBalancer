@@ -113,5 +113,14 @@
   "temporaryStorageWarning": "Almacenamiento temporal. Al recargar o cerrar la página se perderán los cambios. Exporta una copia en Ajustes para conservarlos.",
   "assetEditConflict": "Este activo ha cambiado. Vuelve a abrirlo para revisar los valores actuales.",
   "netBuy": "Compra neta",
-  "netSell": "Venta neta"
+  "netSell": "Venta neta",
+  "globalBasis": "Los objetivos de los activos son porcentajes de la cartera completa.",
+  "walletBasis": "Los objetivos de los activos son porcentajes de cada billetera.",
+  "convertExplanation": "Convierte los objetivos para mantener la distribución. Conservar los números cambia su significado y puede alterar las operaciones.",
+  "keepExplanation": "No se pueden convertir estos objetivos sin cambiar la distribución. Si conservas los números, revisa los objetivos antes de operar.",
+  "keepNumbers": "Conservar números",
+  "convertTargets": "Convertir objetivos",
+  "targetConflict": "Los objetivos de las billeteras y los activos difieren. Se usan los de los activos.",
+  "tradeMath": "Cada operación es el valor objetivo tras el aporte menos el valor actual. En el modo de solo compra, el dinero se reparte en proporción a lo que falta.",
+  "tradeHelp": "Cómo se calculan las operaciones"
 }

@@ -378,4 +378,35 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get netSell => 'शुद्ध बिक्री';
+
+  @override
+  String get globalBasis => 'संपत्ति के लक्ष्य पूरे पोर्टफोलियो के हिस्से हैं।';
+
+  @override
+  String get walletBasis => 'संपत्ति के लक्ष्य हर वॉलेट के हिस्से हैं।';
+
+  @override
+  String get convertExplanation =>
+      'आवंटन बनाए रखने के लिए लक्ष्य बदलें। संख्याएँ रखने से उनका अर्थ बदल जाएगा और लेनदेन बदल सकते हैं।';
+
+  @override
+  String get keepExplanation =>
+      'आवंटन बदले बिना लक्ष्य बदलना संभव नहीं है। अगर आप संख्याएँ रखते हैं, तो लेनदेन से पहले लक्ष्य जाँचें।';
+
+  @override
+  String get keepNumbers => 'संख्याएँ रखें';
+
+  @override
+  String get convertTargets => 'लक्ष्य बदलें';
+
+  @override
+  String get targetConflict =>
+      'वॉलेट और संपत्ति के लक्ष्य अलग हैं। लेनदेन संपत्ति के लक्ष्यों पर आधारित हैं।';
+
+  @override
+  String get tradeMath =>
+      'लेनदेन की राशि जमा के बाद के लक्ष्य मूल्य और मौजूदा मूल्य का अंतर है। केवल खरीद मोड में पैसा कमी के अनुपात में बाँटा जाता है।';
+
+  @override
+  String get tradeHelp => 'लेनदेन की गणना कैसे होती है';
 }

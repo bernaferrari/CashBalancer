@@ -380,4 +380,37 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get netSell => 'Vendita netta';
+
+  @override
+  String get globalBasis =>
+      'Gli obiettivi degli asset sono quote dell’intero portafoglio.';
+
+  @override
+  String get walletBasis =>
+      'Gli obiettivi degli asset sono quote di ciascun wallet.';
+
+  @override
+  String get convertExplanation =>
+      'Converti gli obiettivi per mantenere la ripartizione. Mantenere i numeri ne cambia il significato e può modificare le operazioni.';
+
+  @override
+  String get keepExplanation =>
+      'Impossibile convertire gli obiettivi senza cambiare la ripartizione. Se mantieni i numeri, controlla gli obiettivi prima di operare.';
+
+  @override
+  String get keepNumbers => 'Mantieni numeri';
+
+  @override
+  String get convertTargets => 'Converti obiettivi';
+
+  @override
+  String get targetConflict =>
+      'Gli obiettivi di wallet e asset non coincidono. Le operazioni seguono quelli degli asset.';
+
+  @override
+  String get tradeMath =>
+      'Ogni operazione è la differenza tra il valore obiettivo dopo il deposito e quello attuale. Con soli acquisti il denaro è ripartito in proporzione agli importi mancanti.';
+
+  @override
+  String get tradeHelp => 'Calcolo delle operazioni';
 }

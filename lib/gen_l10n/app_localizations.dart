@@ -798,6 +798,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Net sell'**
   String get netSell;
+
+  /// No description provided for @globalBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset targets are shares of the whole portfolio.'**
+  String get globalBasis;
+
+  /// No description provided for @walletBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset targets are shares of each wallet.'**
+  String get walletBasis;
+
+  /// No description provided for @convertExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert targets to preserve your allocation. Keeping the numbers changes their meaning and may change trades.'**
+  String get convertExplanation;
+
+  /// No description provided for @keepExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'These targets cannot be converted without changing the allocation. If you keep the numbers, review the new targets before trading.'**
+  String get keepExplanation;
+
+  /// No description provided for @keepNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep numbers'**
+  String get keepNumbers;
+
+  /// No description provided for @convertTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert targets'**
+  String get convertTargets;
+
+  /// No description provided for @targetConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet and asset targets disagree. Trades follow asset targets.'**
+  String get targetConflict;
+
+  /// No description provided for @tradeMath.
+  ///
+  /// In en, this message translates to:
+  /// **'Each trade is the target value after your deposit minus the current value. Buy-only mode divides cash in proportion to shortfalls.'**
+  String get tradeMath;
+
+  /// No description provided for @tradeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How trades are calculated'**
+  String get tradeHelp;
 }
 
 class _AppLocalizationsDelegate

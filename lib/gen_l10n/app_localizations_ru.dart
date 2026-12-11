@@ -379,4 +379,35 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get netSell => 'Чистая продажа';
+
+  @override
+  String get globalBasis => 'Цели активов задаются в долях всего портфеля.';
+
+  @override
+  String get walletBasis => 'Цели активов задаются в долях каждого кошелька.';
+
+  @override
+  String get convertExplanation =>
+      'Пересчитайте цели, чтобы сохранить распределение. Если оставить числа, их смысл изменится, и сделки могут измениться.';
+
+  @override
+  String get keepExplanation =>
+      'Пересчёт целей изменит распределение. Если оставить числа, проверьте цели перед сделками.';
+
+  @override
+  String get keepNumbers => 'Оставить числа';
+
+  @override
+  String get convertTargets => 'Пересчитать цели';
+
+  @override
+  String get targetConflict =>
+      'Цели кошельков и активов не совпадают. Сделки рассчитаны по целям активов.';
+
+  @override
+  String get tradeMath =>
+      'Сумма сделки равна целевой стоимости после пополнения за вычетом текущей. В режиме покупок деньги распределяются пропорционально недостающим суммам.';
+
+  @override
+  String get tradeHelp => 'Расчёт сделок';
 }

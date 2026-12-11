@@ -382,4 +382,37 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get netSell => 'Nettoverkauf';
+
+  @override
+  String get globalBasis =>
+      'Anlageziele beziehen sich auf das gesamte Portfolio.';
+
+  @override
+  String get walletBasis =>
+      'Anlageziele beziehen sich auf die jeweilige Wallet.';
+
+  @override
+  String get convertExplanation =>
+      'Rechne die Ziele um, um die Aufteilung zu erhalten. Unveränderte Zahlen haben eine neue Bedeutung und können die Transaktionen ändern.';
+
+  @override
+  String get keepExplanation =>
+      'Diese Ziele lassen sich nicht ohne Änderung der Aufteilung umrechnen. Prüfe die Ziele vor dem Handel, wenn du die Zahlen beibehältst.';
+
+  @override
+  String get keepNumbers => 'Zahlen behalten';
+
+  @override
+  String get convertTargets => 'Ziele umrechnen';
+
+  @override
+  String get targetConflict =>
+      'Wallet- und Anlageziele weichen ab. Für Transaktionen gelten die Anlageziele.';
+
+  @override
+  String get tradeMath =>
+      'Der Handelsbetrag ist der Zielwert nach der Einzahlung abzüglich des aktuellen Werts. Bei reinen Käufen wird das Geld proportional zu den Fehlbeträgen verteilt.';
+
+  @override
+  String get tradeHelp => 'Berechnung der Transaktionen';
 }

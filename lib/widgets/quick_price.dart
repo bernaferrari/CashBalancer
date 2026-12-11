@@ -21,7 +21,12 @@ class const QuickPriceButton(final ItemData item, {super.key})
         ? context.l10n.updateBalance
         : context.l10n.quickPrice,
     color: context.ledger.muted,
-    icon: const Icon(Icons.edit_outlined, size: 19),
+    icon: Icon(
+      item.isBalance
+          ? Icons.account_balance_wallet_outlined
+          : Icons.sell_outlined,
+      size: 20,
+    ),
     onPressed: () => showDialog<void>(
       context: context,
       builder: (_) => Theme(

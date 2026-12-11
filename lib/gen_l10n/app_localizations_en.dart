@@ -376,4 +376,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get netSell => 'Net sell';
+
+  @override
+  String get globalBasis => 'Asset targets are shares of the whole portfolio.';
+
+  @override
+  String get walletBasis => 'Asset targets are shares of each wallet.';
+
+  @override
+  String get convertExplanation =>
+      'Convert targets to preserve your allocation. Keeping the numbers changes their meaning and may change trades.';
+
+  @override
+  String get keepExplanation =>
+      'These targets cannot be converted without changing the allocation. If you keep the numbers, review the new targets before trading.';
+
+  @override
+  String get keepNumbers => 'Keep numbers';
+
+  @override
+  String get convertTargets => 'Convert targets';
+
+  @override
+  String get targetConflict =>
+      'Wallet and asset targets disagree. Trades follow asset targets.';
+
+  @override
+  String get tradeMath =>
+      'Each trade is the target value after your deposit minus the current value. Buy-only mode divides cash in proportion to shortfalls.';
+
+  @override
+  String get tradeHelp => 'How trades are calculated';
 }

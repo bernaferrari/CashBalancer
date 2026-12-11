@@ -366,4 +366,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get netSell => '净卖出';
+
+  @override
+  String get globalBasis => '资产目标是占整个投资组合的比例。';
+
+  @override
+  String get walletBasis => '资产目标是占各自钱包的比例。';
+
+  @override
+  String get convertExplanation => '转换目标以保留当前配置。保留数字会改变其含义，可能影响交易。';
+
+  @override
+  String get keepExplanation => '无法在维持配置的情况下转换目标。如果保留数字，请在交易前检查目标。';
+
+  @override
+  String get keepNumbers => '保留数字';
+
+  @override
+  String get convertTargets => '转换目标';
+
+  @override
+  String get targetConflict => '钱包和资产目标不一致。交易按资产目标计算。';
+
+  @override
+  String get tradeMath => '交易金额等于存入资金后的目标金额减去当前金额。仅买入模式按缺口比例分配资金。';
+
+  @override
+  String get tradeHelp => '交易金额的计算方式';
 }

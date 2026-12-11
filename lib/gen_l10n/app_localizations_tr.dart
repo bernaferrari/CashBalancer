@@ -379,4 +379,35 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get netSell => 'Net satış';
+
+  @override
+  String get globalBasis => 'Varlık hedefleri tüm portföyün yüzdeleridir.';
+
+  @override
+  String get walletBasis => 'Varlık hedefleri her cüzdanın yüzdeleridir.';
+
+  @override
+  String get convertExplanation =>
+      'Dağılımı korumak için hedefleri dönüştürün. Sayıları korumak anlamlarını değiştirir ve işlemleri etkileyebilir.';
+
+  @override
+  String get keepExplanation =>
+      'Dağılımı değiştirmeden hedefler dönüştürülemiyor. Sayıları korursanız işlemden önce hedefleri kontrol edin.';
+
+  @override
+  String get keepNumbers => 'Sayıları koru';
+
+  @override
+  String get convertTargets => 'Hedefleri dönüştür';
+
+  @override
+  String get targetConflict =>
+      'Cüzdan ve varlık hedefleri uyuşmuyor. İşlemler varlık hedeflerine göre hesaplanır.';
+
+  @override
+  String get tradeMath =>
+      'İşlem tutarı, para yatırıldıktan sonraki hedef değer ile mevcut değer arasındaki farktır. Yalnızca alım modunda para eksik tutarlarla orantılı dağıtılır.';
+
+  @override
+  String get tradeHelp => 'İşlemler nasıl hesaplanır';
 }

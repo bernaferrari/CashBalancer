@@ -381,4 +381,37 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get netSell => 'Venta neta';
+
+  @override
+  String get globalBasis =>
+      'Los objetivos de los activos son porcentajes de la cartera completa.';
+
+  @override
+  String get walletBasis =>
+      'Los objetivos de los activos son porcentajes de cada billetera.';
+
+  @override
+  String get convertExplanation =>
+      'Convierte los objetivos para mantener la distribución. Conservar los números cambia su significado y puede alterar las operaciones.';
+
+  @override
+  String get keepExplanation =>
+      'No se pueden convertir estos objetivos sin cambiar la distribución. Si conservas los números, revisa los objetivos antes de operar.';
+
+  @override
+  String get keepNumbers => 'Conservar números';
+
+  @override
+  String get convertTargets => 'Convertir objetivos';
+
+  @override
+  String get targetConflict =>
+      'Los objetivos de las billeteras y los activos difieren. Se usan los de los activos.';
+
+  @override
+  String get tradeMath =>
+      'Cada operación es el valor objetivo tras el aporte menos el valor actual. En el modo de solo compra, el dinero se reparte en proporción a lo que falta.';
+
+  @override
+  String get tradeHelp => 'Cómo se calculan las operaciones';
 }

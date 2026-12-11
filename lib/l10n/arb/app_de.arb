@@ -113,5 +113,14 @@
   "temporaryStorageWarning": "Temporärer Speicher. Beim Neuladen oder Schließen dieser Seite gehen Änderungen verloren. Exportiere unter Einstellungen eine Sicherung.",
   "assetEditConflict": "Diese Anlage wurde an anderer Stelle geändert. Öffne sie erneut, um die aktuellen Werte zu prüfen.",
   "netBuy": "Nettokauf",
-  "netSell": "Nettoverkauf"
+  "netSell": "Nettoverkauf",
+  "globalBasis": "Anlageziele beziehen sich auf das gesamte Portfolio.",
+  "walletBasis": "Anlageziele beziehen sich auf die jeweilige Wallet.",
+  "convertExplanation": "Rechne die Ziele um, um die Aufteilung zu erhalten. Unveränderte Zahlen haben eine neue Bedeutung und können die Transaktionen ändern.",
+  "keepExplanation": "Diese Ziele lassen sich nicht ohne Änderung der Aufteilung umrechnen. Prüfe die Ziele vor dem Handel, wenn du die Zahlen beibehältst.",
+  "keepNumbers": "Zahlen behalten",
+  "convertTargets": "Ziele umrechnen",
+  "targetConflict": "Wallet- und Anlageziele weichen ab. Für Transaktionen gelten die Anlageziele.",
+  "tradeMath": "Der Handelsbetrag ist der Zielwert nach der Einzahlung abzüglich des aktuellen Werts. Bei reinen Käufen wird das Geld proportional zu den Fehlbeträgen verteilt.",
+  "tradeHelp": "Berechnung der Transaktionen"
 }

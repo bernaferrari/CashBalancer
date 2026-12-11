@@ -113,5 +113,14 @@
   "temporaryStorageWarning": "Archiviazione temporanea. Ricaricando o chiudendo la pagina perderai le modifiche. Esporta un backup dalle impostazioni per conservarle.",
   "assetEditConflict": "Questa attività è stata modificata altrove. Riaprila per verificare i valori aggiornati.",
   "netBuy": "Acquisto netto",
-  "netSell": "Vendita netta"
+  "netSell": "Vendita netta",
+  "globalBasis": "Gli obiettivi degli asset sono quote dell’intero portafoglio.",
+  "walletBasis": "Gli obiettivi degli asset sono quote di ciascun wallet.",
+  "convertExplanation": "Converti gli obiettivi per mantenere la ripartizione. Mantenere i numeri ne cambia il significato e può modificare le operazioni.",
+  "keepExplanation": "Impossibile convertire gli obiettivi senza cambiare la ripartizione. Se mantieni i numeri, controlla gli obiettivi prima di operare.",
+  "keepNumbers": "Mantieni numeri",
+  "convertTargets": "Converti obiettivi",
+  "targetConflict": "Gli obiettivi di wallet e asset non coincidono. Le operazioni seguono quelli degli asset.",
+  "tradeMath": "Ogni operazione è la differenza tra il valore obiettivo dopo il deposito e quello attuale. Con soli acquisti il denaro è ripartito in proporzione agli importi mancanti.",
+  "tradeHelp": "Calcolo delle operazioni"
 }

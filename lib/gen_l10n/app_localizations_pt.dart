@@ -379,4 +379,37 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get netSell => 'Venda líquida';
+
+  @override
+  String get globalBasis =>
+      'As metas dos ativos são percentuais do portfólio inteiro.';
+
+  @override
+  String get walletBasis =>
+      'As metas dos ativos são percentuais de cada carteira.';
+
+  @override
+  String get convertExplanation =>
+      'Converta as metas para manter a alocação. Manter os números muda o significado deles e pode alterar as operações.';
+
+  @override
+  String get keepExplanation =>
+      'Não é possível converter essas metas sem mudar a alocação. Se mantiver os números, revise as metas antes de negociar.';
+
+  @override
+  String get keepNumbers => 'Manter números';
+
+  @override
+  String get convertTargets => 'Converter metas';
+
+  @override
+  String get targetConflict =>
+      'As metas das carteiras e dos ativos divergem. As operações seguem as metas dos ativos.';
+
+  @override
+  String get tradeMath =>
+      'Cada operação é a diferença entre o valor desejado após o aporte e o valor atual. No modo só de compras, o aporte é dividido proporcionalmente ao que falta.';
+
+  @override
+  String get tradeHelp => 'Como as operações são calculadas';
 }

@@ -139,6 +139,45 @@ void main() {
     );
   });
 
+  test(
+    'pasting editor decimals preserves fractional quantities and prices',
+    () {
+      for (final locale in ['pt', 'de', 'it', 'tr']) {
+        for (final input in ['0.125', '1.234', '123.456', '0.00000001']) {
+          final formatter = DecimalTextInputFormatter(
+            locale: locale,
+            decimalRange: 324,
+          );
+          expect(
+            formatter
+                .formatEditUpdate(
+                  TextEditingValue.empty,
+                  TextEditingValue(text: input),
+                )
+                .text,
+            input,
+          );
+        }
+      }
+    },
+  );
+
+  test(
+    'an over-precision fractional paste is never treated as a whole amount',
+    () {
+      const formatter = DecimalTextInputFormatter(locale: 'pt');
+      expect(
+        formatter
+            .formatEditUpdate(
+              TextEditingValue.empty,
+              const TextEditingValue(text: '0.125'),
+            )
+            .text,
+        isEmpty,
+      );
+    },
+  );
+
   test('pasted digit groups follow the active locale', () {
     const examples = [
       ('de', '1.234,56', '1234.56'),

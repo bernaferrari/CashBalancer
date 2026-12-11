@@ -21,6 +21,7 @@ import '../widgets/dialog_screen_base.dart';
 import '../widgets/expressive.dart';
 import '../widgets/ledger.dart';
 import 'currency_symbol_dialog.dart';
+import 'target_mode.dart';
 import 'backup_download.dart';
 
 const _supportedLanguageNames = <String, String>{
@@ -73,21 +74,14 @@ class const SettingsPage({super.key}) extends StatelessWidget {
                   title: context.l10n.relativeTarget,
                   subtitle: context.l10n.targetSettings,
                   value: state.settings.relativeTarget,
-                  onChanged: (value) => _saveRebalanceSettings(
-                    context,
-                    state.userId,
-                    relativeTarget: value,
-                  ),
+                  onChanged: (_) => changeTargetMode(context, state),
                 ),
                 _SwitchRow(
                   title: context.l10n.buyOnlyRebalance,
                   subtitle: context.l10n.buyOnlyRebalanceSubtitle,
                   value: state.settings.buyOnly,
-                  onChanged: (value) => _saveRebalanceSettings(
-                    context,
-                    state.userId,
-                    buyOnly: value,
-                  ),
+                  onChanged: (value) =>
+                      _saveBuyOnly(context, state.userId, buyOnly: value),
                 ),
               ],
             ),
@@ -329,16 +323,14 @@ class const _LanguageDialog({required final String? currentLanguageCode})
   }
 }
 
-Future<void> _saveRebalanceSettings(
+Future<void> _saveBuyOnly(
   BuildContext context,
   int id, {
-  bool? relativeTarget,
-  bool? buyOnly,
+  required bool buyOnly,
 }) async {
   try {
     await context.read<DataCubit>().db.setPortfolioRebalanceSettings(
       id,
-      relativeTarget: relativeTarget,
       buyOnly: buyOnly,
     );
   } catch (_) {

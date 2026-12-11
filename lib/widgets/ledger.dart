@@ -526,7 +526,7 @@ InlineSpan towards(Ledger l) => TextSpan(
 class const ShareText({
   required final double share,
   final double? targetPercent,
-  final double size = 12.5,
+  final double size = 13.5,
   super.key,
 }) extends StatelessWidget {
   @override
@@ -549,7 +549,7 @@ class const ShareText({
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: figures(size, color: l.muted),
+      style: figures(size, color: Color.lerp(l.muted, l.ink, 0.4)),
     );
   }
 }

@@ -13,6 +13,7 @@ import '../database/data.dart';
 import '../l10n/l10n.dart';
 import '../util/wallet_colors.dart';
 import '../widgets/ledger.dart';
+import '../widgets/target_warnings.dart';
 import '../widgets/when_empty_card.dart';
 import 'portfolios_dialog.dart';
 
@@ -43,7 +44,8 @@ class const HomePageImpl(final FullData data, {super.key})
     final edge = PortfolioSplitView.contentEdge(
       MediaQuery.sizeOf(context).width,
     );
-    final plan = data.rebalance();
+    final preview = RebalancePreview(data, '');
+    final plan = preview.plan;
     final hasAssetTargets = data.hasAssetTargets;
     final walletDeltas = <int, double>{};
     if (hasAssetTargets) {
@@ -133,7 +135,13 @@ class const HomePageImpl(final FullData data, {super.key})
               ),
             )
           : PortfolioSplitView(
-              header: HomeHero(data, showTradeEstimate: plan.deltas.isNotEmpty),
+              header: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HomeHero(data, showTradeEstimate: plan.deltas.isNotEmpty),
+                  TargetWarnings(preview),
+                ],
+              ),
               listHeader: WalletsHeader(data),
               children: [
                 for (final group in data.walletsMap.values)
@@ -544,6 +552,8 @@ class const ItemCard(
                     children: [
                       Text(
                         item.name,
+                        semanticsLabel:
+                            '${item.name}, ${context.l10n.editAsset}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleMedium

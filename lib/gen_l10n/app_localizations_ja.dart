@@ -367,4 +367,32 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get netSell => '売り越し';
+
+  @override
+  String get globalBasis => '各資産の目標はポートフォリオ全体に対する割合です。';
+
+  @override
+  String get walletBasis => '各資産の目標は各ウォレット内での割合です。';
+
+  @override
+  String get convertExplanation =>
+      '配分を維持するには目標を換算してください。数値を維持すると意味が変わり、取引内容が変わる場合があります。';
+
+  @override
+  String get keepExplanation => '配分を変えずに目標を換算できません。数値を維持する場合は取引前に目標を確認してください。';
+
+  @override
+  String get keepNumbers => '数値を維持';
+
+  @override
+  String get convertTargets => '目標を換算';
+
+  @override
+  String get targetConflict => 'ウォレットと資産の目標が一致しません。取引には資産の目標を使います。';
+
+  @override
+  String get tradeMath => '取引額は入金後の目標額から現在額を引いた金額です。購入のみの場合は不足額に比例して資金を配分します。';
+
+  @override
+  String get tradeHelp => '取引額の計算方法';
 }

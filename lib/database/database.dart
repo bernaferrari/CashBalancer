@@ -372,6 +372,58 @@ class Database(super.e) extends _$Database {
     return update(items).replace(next);
   });
 
+  Future<void> _checkSnapshot(
+    int userId,
+    Map<int, Item> before,
+    Iterable<Wallet> expectedWallets,
+  ) async {
+    final currentItems = await (select(
+      items,
+    )..where((row) => row.userId.equals(userId))).get();
+    final currentWallets = await (select(
+      wallets,
+    )..where((row) => row.userId.equals(userId))).get();
+    final walletSnapshot = {
+      for (final wallet in expectedWallets) wallet.id: wallet,
+    };
+    if (before.length != currentItems.length ||
+        walletSnapshot.length != currentWallets.length ||
+        currentItems.any((item) => !_sameHolding(item, before[item.id])) ||
+        currentWallets.any((wallet) {
+          final expected = walletSnapshot[wallet.id];
+          return expected?.backupId != wallet.backupId ||
+              expected?.targetPercent != wallet.targetPercent;
+        })) {
+      throw StateError('Portfolio changed during review');
+    }
+  }
+
+  Future<void> changeTargetMode(FullData snapshot, {required bool convert}) =>
+      transaction(() async {
+        final id = snapshot.userId;
+        final current = await (select(
+          users,
+        )..where((row) => row.id.equals(id))).getSingle();
+        if (current.relativeTarget != snapshot.settings.relativeTarget) {
+          throw StateError('Target mode changed during review');
+        }
+        await _checkSnapshot(id, {
+          for (final item in snapshot.allItems) item.id: item,
+        }, snapshot.walletsMap.values);
+        if (convert) {
+          final targets = snapshot.convertedTargets;
+          if (targets == null) throw StateError('Incompatible targets');
+          for (final entry in targets.entries) {
+            await (update(items)..where((row) => row.id.equals(entry.key)))
+                .write(ItemsCompanion(targetPercent: Value(entry.value)));
+          }
+        }
+        await setPortfolioRebalanceSettings(
+          id,
+          relativeTarget: !current.relativeTarget,
+        );
+      });
+
   Future<Future<void> Function()> applyTrades(
     Iterable<Item> holdings,
     Map<int, double> deltas, {
@@ -400,25 +452,7 @@ class Database(super.e) extends _$Database {
     }
     if (changes.isNotEmpty && expectedWallets != null) {
       final userId = changes.first.userId;
-      final currentItems = await (select(
-        items,
-      )..where((row) => row.userId.equals(userId))).get();
-      final currentWallets = await (select(
-        wallets,
-      )..where((row) => row.userId.equals(userId))).get();
-      final walletSnapshot = {
-        for (final wallet in expectedWallets) wallet.id: wallet,
-      };
-      if (before.length != currentItems.length ||
-          walletSnapshot.length != currentWallets.length ||
-          currentItems.any((item) => !_sameHolding(item, before[item.id])) ||
-          currentWallets.any((wallet) {
-            final expected = walletSnapshot[wallet.id];
-            return expected?.backupId != wallet.backupId ||
-                expected?.targetPercent != wallet.targetPercent;
-          })) {
-        throw StateError('Portfolio changed while reviewing trades');
-      }
+      await _checkSnapshot(userId, before, expectedWallets);
     }
     for (final change in changes) {
       await _replaceTradeValues(before[change.id]!, change);

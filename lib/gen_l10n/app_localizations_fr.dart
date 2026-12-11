@@ -382,4 +382,37 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get netSell => 'Vente nette';
+
+  @override
+  String get globalBasis =>
+      'Les objectifs des actifs sont des parts du portefeuille global.';
+
+  @override
+  String get walletBasis =>
+      'Les objectifs des actifs sont des parts de chaque portefeuille.';
+
+  @override
+  String get convertExplanation =>
+      'Convertissez les objectifs pour conserver la répartition. Garder les chiffres change leur sens et peut modifier les opérations.';
+
+  @override
+  String get keepExplanation =>
+      'Impossible de convertir ces objectifs sans modifier la répartition. Si vous gardez les chiffres, vérifiez les objectifs avant toute opération.';
+
+  @override
+  String get keepNumbers => 'Garder les chiffres';
+
+  @override
+  String get convertTargets => 'Convertir les objectifs';
+
+  @override
+  String get targetConflict =>
+      'Les objectifs des portefeuilles et des actifs divergent. Les opérations suivent ceux des actifs.';
+
+  @override
+  String get tradeMath =>
+      'Chaque opération correspond à la valeur cible après dépôt moins la valeur actuelle. En mode achat seul, les fonds sont répartis au prorata des montants manquants.';
+
+  @override
+  String get tradeHelp => 'Calcul des opérations';
 }

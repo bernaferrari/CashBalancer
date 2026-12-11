@@ -15,6 +15,7 @@ import '../util/wallet_colors.dart';
 import '../widgets/delete_actions.dart';
 import '../widgets/dialog_screen_base.dart';
 import '../widgets/ledger.dart';
+import '../widgets/target_warnings.dart';
 import '../widgets/expressive.dart';
 import '../util/error_handler.dart';
 import 'rebalance_plan.dart';
@@ -56,15 +57,12 @@ class _RebalancePageState extends State<RebalancePage> {
         final activeDeltas = plan.deltas;
         final hasTargets = preview.hasTargets;
         final parsedDeposit = preview.parsedDeposit;
-        final autoFillCash = preview.minimumDeposit;
+        final minimum = preview.minimumDeposit;
+        final autoFillCash = minimum == null || minimum >= 1e15
+            ? minimum
+            : (minimum * scale).ceilToDouble() / scale;
         final notices = [
           if (preview.invalidAmount) context.l10n.invalidValue,
-          if (preview.incompleteWalletTargets)
-            '${context.l10n.walletsLabel}: ${context.l10n.targetTotalWarning}',
-          if (preview.incompleteAssetTargets)
-            '${context.l10n.allItems}: ${context.l10n.targetTotalWarning}',
-          for (final name in preview.incompleteWalletNames)
-            '$name: ${context.l10n.targetTotalWarning}',
           if (preview.invalidTrade) context.l10n.tradeRequiresPrice,
         ];
 
@@ -113,16 +111,43 @@ class _RebalancePageState extends State<RebalancePage> {
 
         return DialogScreenBase(
           appBarTitle: context.l10n.rebalanceCalculator,
+          appBarActions: [_TradeHelp(preview)],
           bottom: [
             if (changes.isNotEmpty)
               FilledButton(
                 onPressed: _applying || !preview.canApply
                     ? null
-                    : () => _reviewAndApply(state, plan, changes),
+                    : () => _reviewAndApply(preview),
                 child: Text(context.l10n.reviewTrades),
               ),
           ],
           sidePanel: [
+            TargetWarnings(preview),
+            for (final notice in notices)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: l.muted,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        notice,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: l.muted),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (hasTargets) ...[
               _PlanTotals(plan: plan, currency: currency),
               const SizedBox(height: 12),
@@ -217,16 +242,10 @@ class _RebalancePageState extends State<RebalancePage> {
                         ? _MinimumCashSuggestion(
                             amount: autoFillCash,
                             currency: currency,
-                            applied:
-                                parsedDeposit != null &&
-                                (parsedDeposit - autoFillCash).abs() <
-                                    1 / scale,
+                            applied: parsedDeposit == autoFillCash,
                             onUse: () => setState(() {
                               _amountController.text = editableNumber(
-                                autoFillCash < 1e15
-                                    ? (autoFillCash * scale).ceilToDouble() /
-                                          scale
-                                    : autoFillCash,
+                                autoFillCash,
                               );
                             }),
                           )
@@ -272,31 +291,6 @@ class _RebalancePageState extends State<RebalancePage> {
                       ],
                     ),
                   ),
-            for (final notice in notices)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 1),
-                      child: Icon(
-                        Icons.info_outline_rounded,
-                        size: 16,
-                        color: l.muted,
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        notice,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: l.muted),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             if (hasTargets && !wide)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -325,11 +319,10 @@ class _RebalancePageState extends State<RebalancePage> {
     );
   }
 
-  Future<void> _reviewAndApply(
-    FullData state,
-    TradePlan plan,
-    Map<ItemData, Item?> changes,
-  ) async {
+  Future<void> _reviewAndApply(RebalancePreview preview) async {
+    final state = preview.portfolio;
+    final plan = preview.plan;
+    final changes = preview.changes;
     if (_applying) return;
     setState(() => _applying = true);
     try {
@@ -354,6 +347,7 @@ class _RebalancePageState extends State<RebalancePage> {
               spacing: 12,
               children: [
                 Text(context.l10n.reviewTradeChanges),
+                TargetWarnings(preview),
                 _PlanTotals(plan: plan, currency: currency),
                 if (plan.saleProceeds > 0)
                   DropdownButtonFormField<int>(
@@ -797,4 +791,34 @@ class const _MinimumCashSuggestion({
       ),
     );
   }
+}
+
+class const _TradeHelp(final RebalancePreview preview) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: context.l10n.tradeHelp,
+    icon: const Icon(Icons.info_outline_rounded),
+    onPressed: () => showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(context.l10n.tradeHelp),
+        content: Text(
+          [
+            if (preview.byItem)
+              preview.relative
+                  ? context.l10n.walletBasis
+                  : context.l10n.globalBasis,
+            context.l10n.tradeMath,
+          ].join('\n\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+          ),
+        ],
+      ),
+    ),
+  );
 }

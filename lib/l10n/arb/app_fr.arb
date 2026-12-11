@@ -113,5 +113,14 @@
   "temporaryStorageWarning": "Stockage temporaire. Recharger ou fermer cette page efface les modifications. Exportez une sauvegarde dans les paramètres pour les conserver.",
   "assetEditConflict": "Cet actif a été modifié ailleurs. Rouvrez-le pour vérifier les valeurs actuelles.",
   "netBuy": "Achat net",
-  "netSell": "Vente nette"
+  "netSell": "Vente nette",
+  "globalBasis": "Les objectifs des actifs sont des parts du portefeuille global.",
+  "walletBasis": "Les objectifs des actifs sont des parts de chaque portefeuille.",
+  "convertExplanation": "Convertissez les objectifs pour conserver la répartition. Garder les chiffres change leur sens et peut modifier les opérations.",
+  "keepExplanation": "Impossible de convertir ces objectifs sans modifier la répartition. Si vous gardez les chiffres, vérifiez les objectifs avant toute opération.",
+  "keepNumbers": "Garder les chiffres",
+  "convertTargets": "Convertir les objectifs",
+  "targetConflict": "Les objectifs des portefeuilles et des actifs divergent. Les opérations suivent ceux des actifs.",
+  "tradeMath": "Chaque opération correspond à la valeur cible après dépôt moins la valeur actuelle. En mode achat seul, les fonds sont répartis au prorata des montants manquants.",
+  "tradeHelp": "Calcul des opérations"
 }

@@ -113,5 +113,14 @@
   "temporaryStorageWarning": "Geçici depolama kullanılıyor. Sayfayı yenilerseniz veya kapatırsanız değişiklikler kaybolur. Saklamak için ayarlardan yedek alın.",
   "assetEditConflict": "Bu varlık başka bir yerde değiştirildi. Güncel değerleri görmek için yeniden açın.",
   "netBuy": "Net alış",
-  "netSell": "Net satış"
+  "netSell": "Net satış",
+  "globalBasis": "Varlık hedefleri tüm portföyün yüzdeleridir.",
+  "walletBasis": "Varlık hedefleri her cüzdanın yüzdeleridir.",
+  "convertExplanation": "Dağılımı korumak için hedefleri dönüştürün. Sayıları korumak anlamlarını değiştirir ve işlemleri etkileyebilir.",
+  "keepExplanation": "Dağılımı değiştirmeden hedefler dönüştürülemiyor. Sayıları korursanız işlemden önce hedefleri kontrol edin.",
+  "keepNumbers": "Sayıları koru",
+  "convertTargets": "Hedefleri dönüştür",
+  "targetConflict": "Cüzdan ve varlık hedefleri uyuşmuyor. İşlemler varlık hedeflerine göre hesaplanır.",
+  "tradeMath": "İşlem tutarı, para yatırıldıktan sonraki hedef değer ile mevcut değer arasındaki farktır. Yalnızca alım modunda para eksik tutarlarla orantılı dağıtılır.",
+  "tradeHelp": "İşlemler nasıl hesaplanır"
 }

@@ -1,3 +1,4 @@
+import 'package:cash_balancer/database/data.dart';
 import 'package:cash_balancer/database/database.dart';
 import 'package:cash_balancer/database/backup.dart';
 import 'package:drift/native.dart';
@@ -11,6 +12,107 @@ void main() {
     db = Database(NativeDatabase.memory());
   });
   tearDown(() => db.close());
+
+  test('mode conversion preserves sample trades in both directions', () async {
+    final user = await db.getDefaultUser();
+    await db.seedSamplePortfolio(user);
+    final initial = await db.watchWallets(user).first;
+    await db.changeTargetMode(initial, convert: true);
+    final relative = await db.watchWallets(user).first;
+    expect(relative.settings.relativeTarget, isTrue);
+    expect(RebalancePreview(relative, '').incompleteWalletNames, isEmpty);
+    for (final deposit in [0.0, 500.0]) {
+      expect(
+        relative.rebalance(deposit).deltas,
+        initial.rebalance(deposit).deltas,
+      );
+    }
+    await db.changeTargetMode(relative, convert: true);
+    final restored = await db.watchWallets(user).first;
+    expect(restored.settings.relativeTarget, isFalse);
+    expect(restored.conflictingWallets, isEmpty);
+    expect(restored.rebalance().deltas, initial.rebalance().deltas);
+  });
+
+  test(
+    'mode conversion rejects stale snapshots and conflicting targets',
+    () async {
+      final user = await db.getDefaultUser();
+      await db.seedSamplePortfolio(user);
+      final initial = await db.watchWallets(user).first;
+      final wallet = initial.walletsMap.values.first;
+      await db.editWallet(wallet.copyWith(targetPercent: 50));
+      await expectLater(
+        db.changeTargetMode(initial, convert: true),
+        throwsStateError,
+      );
+      final changed = await db.watchWallets(user).first;
+      expect(changed.conflictingWallets, [wallet.name]);
+      expect(changed.convertedTargets, isNull);
+      await expectLater(
+        db.changeTargetMode(changed, convert: true),
+        throwsStateError,
+      );
+      expect(
+        (await db.watchWallets(user).first).settings.relativeTarget,
+        isFalse,
+      );
+      await db.changeTargetMode(changed, convert: false);
+      final kept = await db.watchWallets(user).first;
+      expect(RebalancePreview(kept, '').incompleteWalletNames, hasLength(3));
+      expect(kept.minimumRelativeDeposit, isNull);
+    },
+  );
+
+  for (final weighted in [true, false]) {
+    test(
+      'minimum deposit respects local targets with weighted wallets = $weighted',
+      () async {
+        final user = await db.getDefaultUser();
+        await db.setPortfolioRebalanceSettings(
+          user,
+          relativeTarget: true,
+          buyOnly: true,
+        );
+        for (final (name, value) in [('A', '80'), ('B', '20')]) {
+          final id = await db.createGroup(
+            id: user,
+            name: name,
+            colorName: 'sky',
+            targetPercent: weighted ? 50 : -1,
+          );
+          await db.createItem(
+            walletId: id,
+            userId: user,
+            name: 'Fund',
+            value: value,
+            target: '50',
+          );
+          await db.createItem(
+            walletId: id,
+            userId: user,
+            name: 'Bond',
+            value: '0',
+            target: '50',
+          );
+        }
+        final state = await db.watchWallets(user).first;
+        final cash = RebalancePreview(state, '').minimumDeposit!;
+        expect(cash, weighted ? 220 : 100);
+        final plan = state.rebalance(cash);
+        expect(plan.sells, 0);
+        expect(plan.unallocated, 0);
+        for (final group in state.walletsItems.values) {
+          expect(
+            group
+                .map((item) => item.totalValue + plan.deltas[item.id]!)
+                .toSet(),
+            hasLength(1),
+          );
+        }
+      },
+    );
+  }
 
   test(
     'moving an asset preserves changes made after the editor opened',

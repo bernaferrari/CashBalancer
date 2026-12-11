@@ -284,6 +284,7 @@ test('portfolio and calculator show the same zero-deposit wallet-relative trades
   ], /100\.00/);
   await settings(page);
   await page.getByRole('switch', {name: /Targets per wallet/}).click();
+  await button(page, 'Keep numbers').click();
   await button(page, 'Back').click();
   const sale = page.getByRole('button', {name: /First asset.*Sell.*30\.00/});
   await sale.waitFor();
@@ -424,3 +425,40 @@ test('a rename preserves a price edited in another tab', async t => {
   const stocks = JSON.parse(await download(editor)).portfolios[0].wallets.find(w => w.name === 'Stocks');
   assert.equal(stocks.items.find(i => i.name === 'Renamed ETF').price, 5000);
 });
+
+test('converting sample targets preserves trades and shows the wallet buy-only minimum', t => withApp(t, async page => {
+  await page.setViewportSize({width: 390, height: 844});
+  await button(page, 'Load sample portfolio').click();
+  await settings(page);
+  const mode = page.getByRole('switch', {name: /Targets per wallet/});
+  await mode.click();
+  await button(page, 'Cancel').click();
+  await page.getByRole('switch', {name: /Targets per wallet/, checked: false}).waitFor();
+  await mode.click();
+  await button(page, 'Convert targets').click();
+  await button(page, 'Back').click();
+  await button(page, 'Invest & Rebalance').click();
+  await page.getByRole('button', {name: /S&P 500 ETF.*Sell.*16\.00/}).waitFor();
+  await button(page, 'How trades are calculated').click();
+  await page.getByRole('alertdialog').getByText(/shares of each wallet/).waitFor();
+  await button(page, 'Close').click();
+  await page.getByRole('switch', {name: /Buy-only/}).click();
+  await button(page, 'Use').click();
+  await page.getByRole('button', {name: /S&P 500 ETF.*Buy.*1,466\.67/}).waitFor();
+  assert.equal(await page.getByRole('textbox').first().inputValue(), '3706.67');
+}));
+
+test('conflicting targets explain the active basis before and during review', t => withApp(t, async page => {
+  await restoreHoldings(page, [
+    {name: 'West', colorName: 'sky', targetPercent: 60, items: [balance('First asset', 80, 40)]},
+    {name: 'East', colorName: 'emerald', targetPercent: 40, items: [balance('Second asset', 20, 60)]},
+  ], /100\.00/);
+  const warning = /Wallet and asset targets disagree/;
+  assert.match(await page.locator('body').ariaSnapshot(), warning);
+  await button(page, 'Invest & Rebalance').click();
+  await button(page, 'Review trades').waitFor();
+  assert.match(await page.locator('body').ariaSnapshot(), warning);
+  await button(page, 'Review trades').click();
+  await page.getByRole('alertdialog').waitFor();
+  assert.match(await page.getByRole('alertdialog').ariaSnapshot(), warning);
+}));

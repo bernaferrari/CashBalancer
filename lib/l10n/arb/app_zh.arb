@@ -113,5 +113,14 @@
   "temporaryStorageWarning": "正在使用临时存储。刷新或关闭此页面将丢失更改。请在设置中导出备份以保留数据。",
   "assetEditConflict": "此资产已在其他位置更改。请重新打开以查看最新数值。",
   "netBuy": "净买入",
-  "netSell": "净卖出"
+  "netSell": "净卖出",
+  "globalBasis": "资产目标是占整个投资组合的比例。",
+  "walletBasis": "资产目标是占各自钱包的比例。",
+  "convertExplanation": "转换目标以保留当前配置。保留数字会改变其含义，可能影响交易。",
+  "keepExplanation": "无法在维持配置的情况下转换目标。如果保留数字，请在交易前检查目标。",
+  "keepNumbers": "保留数字",
+  "convertTargets": "转换目标",
+  "targetConflict": "钱包和资产目标不一致。交易按资产目标计算。",
+  "tradeMath": "交易金额等于存入资金后的目标金额减去当前金额。仅买入模式按缺口比例分配资金。",
+  "tradeHelp": "交易金额的计算方式"
 }

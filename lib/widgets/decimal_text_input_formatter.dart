@@ -44,6 +44,13 @@ class DecimalTextInputFormatter extends TextInputFormatter {
         : newValue.text.replaceAll(',', '.');
     final pattern = RegExp('^\\d*\\.?\\d{0,$decimalRange}\$');
     if (!pattern.hasMatch(normalized)) {
+      // Converted targets may have more digits than manual input allows.
+      // Allow deleting digits until the value fits the editor again.
+      if (insertedLength <= 0 &&
+          normalized.length < oldValue.text.length &&
+          RegExp(r'^\d*\.?\d*$').hasMatch(normalized)) {
+        return newValue;
+      }
       if (isBulkEdit) onInvalidPaste?.call();
       return oldValue;
     }
@@ -88,6 +95,13 @@ class DecimalTextInputFormatter extends TextInputFormatter {
     final symbols = NumberFormat.decimalPattern(locale).symbols;
     final separator = symbols.GROUP_SEP;
     var input = text.trim();
+    // Editors always expose plain decimals, even in locales where a dot
+    // groups thousands. Preserve any valid editor value on copy and paste.
+    if (decimalRange > 0 &&
+        separator == '.' &&
+        RegExp('^\\d+\\.\\d{1,$decimalRange}\$').hasMatch(input)) {
+      return input;
+    }
     if (separator.trim().isEmpty) {
       input = input.replaceAll(RegExp(r'[ \u00A0\u202F]'), separator);
     }
@@ -109,7 +123,8 @@ class DecimalTextInputFormatter extends TextInputFormatter {
     final middleSize = grouping.length > 2
         ? grouping[grouping.length - 2].length
         : lastSize;
-    return groups.every(digits.hasMatch) &&
+    return !groups.first.startsWith('0') &&
+        groups.every(digits.hasMatch) &&
         groups.first.length <= middleSize &&
         groups.last.length == lastSize &&
         groups

@@ -166,5 +166,14 @@
   "temporaryStorageWarning": "Temporary storage. Reloading or closing this page will discard changes. Export a backup in Settings to keep them.",
   "assetEditConflict": "This asset changed elsewhere. Reopen it to review the latest values.",
   "netBuy": "Net buy",
-  "netSell": "Net sell"
+  "netSell": "Net sell",
+  "globalBasis": "Asset targets are shares of the whole portfolio.",
+  "walletBasis": "Asset targets are shares of each wallet.",
+  "convertExplanation": "Convert targets to preserve your allocation. Keeping the numbers changes their meaning and may change trades.",
+  "keepExplanation": "These targets cannot be converted without changing the allocation. If you keep the numbers, review the new targets before trading.",
+  "keepNumbers": "Keep numbers",
+  "convertTargets": "Convert targets",
+  "targetConflict": "Wallet and asset targets disagree. Trades follow asset targets.",
+  "tradeMath": "Each trade is the target value after your deposit minus the current value. Buy-only mode divides cash in proportion to shortfalls.",
+  "tradeHelp": "How trades are calculated"
 }

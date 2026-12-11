@@ -2,6 +2,8 @@ import '../util/currency.dart';
 import '../page_rebalance/rebalance_plan.dart';
 import 'database.dart';
 
+part 'target_policy.dart';
+
 extension ItemValueX on Item {
   double get totalValue => holdingValue(price, quantity);
 
@@ -152,18 +154,19 @@ class RebalancePreview(final FullData portfolio, final String amount) {
   Iterable<String> get incompleteWalletNames sync* {
     if (!relative) return;
     for (final wallet in portfolio.walletsMap.values) {
-      if (targetsIncomplete(
-        (portfolio.walletsItems[wallet.id] ?? const <ItemData>[]).map(
-          (item) => item.targetPercent,
-        ),
-      )) {
+      final items = portfolio.walletsItems[wallet.id] ?? const <ItemData>[];
+      if ((wallet.targetPercent > 0 &&
+              !items.any((item) => item.targetPercent >= 0)) ||
+          targetsIncomplete(items.map((item) => item.targetPercent))) {
         yield wallet.name;
       }
     }
   }
 
-  double? get minimumDeposit => !portfolio.settings.buyOnly || relative
+  double? get minimumDeposit => !portfolio.settings.buyOnly
       ? null
+      : relative
+      ? portfolio.minimumRelativeDeposit
       : minimumBuyOnlyCash(
           byItem ? portfolio.assetHoldings : portfolio.walletHoldings,
           portfolio.totalValue,
